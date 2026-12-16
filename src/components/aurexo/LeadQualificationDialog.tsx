@@ -35,6 +35,11 @@ import {
   type LeadSubmission,
 } from "@/lib/leads";
 import {
+  getLeadPhotoUploadErrorMessage,
+  LeadPhotoUploadError,
+} from "@/lib/photo-upload";
+import { QuoteUploadSession } from "@/lib/quote-upload-session";
+import {
   sendLeadNotification,
   sendCustomerConfirmation,
 } from "@/lib/emailjs";
@@ -163,21 +168,32 @@ export function LeadQualificationDialog({
   const [submitted, setSubmitted] = useState<null | { id: string }>(null);
   const [uploadingCount, setUploadingCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [uploadSession] = useState(
+    () => new QuoteUploadSession(setUploadingCount),
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Reset & apply presets on open
   useEffect(() => {
-    if (open) {
-      setStep(1);
-      setSubmitted(null);
-      setError(null);
-      setForm({
-        ...EMPTY,
-        services: presetServiceKey ? [presetServiceKey] : [],
-        addons: presetAddonKeys ? [...presetAddonKeys] : [],
-      });
+    if (!open) {
+      uploadSession.closeCurrentSession();
+      return;
     }
+
+    const sessionId = uploadSession.startSession();
+    setStep(1);
+    setSubmitted(null);
+    setError(null);
+    setForm({
+      ...EMPTY,
+      services: presetServiceKey ? [presetServiceKey] : [],
+      addons: presetAddonKeys ? [...presetAddonKeys] : [],
+    });
+
+    return () => {
+      uploadSession.closeSession(sessionId);
+    };
   }, [open, presetServiceKey, presetAddonKeys]);
 
   useEffect(() => {
@@ -276,37 +292,63 @@ export function LeadQualificationDialog({
     }));
   };
 
-  const handleFiles = async (files: FileList | File[]) => {
-    const list = Array.from(files).filter((f) =>
-      f.type.startsWith("image/"),
-    );
+  const closeDialog = () => {
+    uploadSession.closeCurrentSession();
+    onClose();
+  };
 
-    if (list.length === 0) return;
+  const handleFiles = async (files: FileList | File[]) => {
+    const list = Array.from(files);
+
+    if (!open || list.length === 0) return;
+
+    const sessionId = uploadSession.getCurrentSessionId();
+    if (sessionId === null) return;
 
     setError(null);
-    setUploadingCount((n) => n + list.length);
+    const initialCount = uploadSession.beginUploads(sessionId, list.length);
+    if (initialCount === null) return;
 
     for (const file of list) {
-      try {
-        const path = await uploadLeadPhoto(file);
-        const previewUrl = URL.createObjectURL(file);
+      if (!uploadSession.isCurrent(sessionId)) return;
 
-        setForm((f) => ({
-          ...f,
-          photos: [
-            ...f.photos,
-            {
-              path,
-              previewUrl,
-              name: file.name,
-            },
-          ],
-        }));
-      } catch (e: any) {
-        setError(`Photo upload failed: ${e?.message ?? "unknown error"}`);
-      } finally {
-        setUploadingCount((n) => n - 1);
-      }
+      await uploadSession.runUpload(
+        sessionId,
+        () => uploadLeadPhoto(file),
+        (path) => {
+          const previewUrl = URL.createObjectURL(file);
+          setForm((f) => ({
+            ...f,
+            photos: [
+              ...f.photos,
+              {
+                path,
+                previewUrl,
+                name: file.name,
+              },
+            ],
+          }));
+        },
+        (error: unknown) => {
+          if (
+            import.meta.env.DEV &&
+            error instanceof LeadPhotoUploadError &&
+            error.originalError
+          ) {
+            console.error(
+              "Lead photo upload failed",
+              error.code,
+              error.originalError,
+            );
+          }
+          const message = getLeadPhotoUploadErrorMessage(error);
+          setError((current) => {
+            const messages = current ? current.split("\n") : [];
+            if (!messages.includes(message)) messages.push(message);
+            return messages.join("\n");
+          });
+        },
+      );
     }
   };
 
@@ -467,7 +509,7 @@ export function LeadQualificationDialog({
       aria-label="Book a detailing service"
       className="fixed inset-0 z-[100] flex items-stretch justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !submitting) onClose();
+        if (e.target === e.currentTarget && !submitting) closeDialog();
       }}
     >
       <div className="relative flex h-full w-full flex-col overflow-hidden bg-white shadow-2xl sm:h-[92vh] sm:max-w-3xl sm:rounded-[32px]">
@@ -496,7 +538,7 @@ export function LeadQualificationDialog({
           </div>
 
           <button
-            onClick={() => !submitting && onClose()}
+            onClick={() => !submitting && closeDialog()}
             aria-label="Close"
             className="grid h-9 w-9 place-items-center rounded-full border border-border text-ink hover:bg-muted"
           >
@@ -538,7 +580,7 @@ export function LeadQualificationDialog({
           className="flex-1 overflow-y-auto px-4 py-6 sm:px-8"
         >
           {submitted ? (
-            <SuccessView onClose={onClose} />
+            <SuccessView onClose={closeDialog} />
           ) : (
             <div
               key={step}
@@ -613,7 +655,7 @@ export function LeadQualificationDialog({
           )}
 
           {error && !submitted && (
-            <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <p className="mt-4 whitespace-pre-line rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
             </p>
           )}
@@ -1334,7 +1376,7 @@ function StepPhotos({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           multiple
           className="hidden"
           onChange={(e) =>
@@ -1343,7 +1385,7 @@ function StepPhotos({
         />
 
         <p className="mt-3 text-[11px] text-muted-foreground">
-          JPG or PNG · Up to 20MB each
+          JPEG, PNG, or WebP · Up to 50 MiB each. Large photos are compressed.
         </p>
       </div>
 

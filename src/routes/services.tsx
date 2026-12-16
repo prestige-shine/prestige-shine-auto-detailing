@@ -7,6 +7,7 @@ import {
   Droplets,
   Shield,
   Plus,
+  Minus,
   Car,
   Layers,
   Gem,
@@ -27,19 +28,27 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
+import {
+  CERAMIC_PACKAGE_OPTIONS,
+  getServiceQuotePresetKey,
+  type CeramicPackageKey,
+} from "@/lib/quote-presets";
 
 const tiers = [
   {
     id: "interior",
     icon: Armchair,
     name: "Interior Detailing",
-    price: "Priced by Size",
+    pricing: "Priced by vehicle size.",
     duration: "Est. 2–5 hours",
     idealFor:
       "Work trucks, family vehicles, pet owners, pre-sale preparation, post-winter resets",
     image: baAfter1,
     blurb:
+      "A cabin-focused reset for the salt, sand, spills, and pet hair that build up through a Miramichi winter.",
+    description:
       "Your interior is the part of the vehicle you actually live in. Prestige Shine removes the salt, sand, spills, and pet hair that build up through a Miramichi winter, helping restore the cabin to a clean, refreshed condition. Every panel is carefully cleaned by hand. No blow-and-go service and no simply covering up dirt with heavy dressings.",
+    options: [],
     included: [
       "Full vacuum of seats, carpets, trunk and every crevice",
       "Hot-water extraction of carpets and fabric upholstery",
@@ -55,13 +64,16 @@ const tiers = [
     id: "exterior",
     icon: Droplets,
     name: "Exterior Detailing",
-    price: "Priced by Size",
+    pricing: "Priced by vehicle size.",
     duration: "Est. 2–4 hours",
     idealFor:
       "Daily drivers, seasonal refreshes, vehicles being prepped for sale or protection",
     image: bmwX5,
     blurb:
+      "A decontamination-focused clean that goes beyond a wash and finishes with a gloss enhancement.",
+    description:
       "A proper exterior detail is more than a wash. Prestige Shine chemically and mechanically decontaminates the paint to leave the surface thoroughly clean, then safely enhances the gloss using rinseless-safe techniques, clean wash media, and controlled pressure designed to minimise the risk of introducing new scratches or marring.",
+    options: [],
     included: [
       "Foam pre-soak and safe two-bucket contact wash",
       "Iron fallout, tar and bug removal",
@@ -77,12 +89,16 @@ const tiers = [
     id: "packages",
     icon: Layers,
     name: "Full Detailing",
-    price: "cars from $200",
+    pricing:
+      "Cars from $200; compact SUVs from $225; mid-size SUVs from $275; large / 3-row SUVs from $300; XL SUVs from $350; pickup trucks from $300; large / HD trucks from $350.",
     duration: "Est. 4 hours – 1 day",
     idealFor: "Owners who want one complete inside-and-out transformation",
     image: baAfter3,
     blurb:
-      "A Full Detail combines complete interior and exterior work in a single appointment. Pricing is set by vehicle size: cars from $200, compact SUVs from $225, mid-size SUVs from $275, large / 3-row SUVs from $300, XL SUVs from $350, pickup trucks from $300 and large / HD trucks from $350. Every vehicle is personally inspected and quality-controlled by Kevin, and the final quote is confirmed before any work starts.",
+      "A complete interior and exterior detail in one appointment, with the final quote confirmed before work begins.",
+    description:
+      "A Full Detail combines complete interior and exterior work in a single appointment. Every vehicle is personally inspected and quality-controlled by Kevin, and the final quote is confirmed before any work starts.",
+    options: [],
     included: [
       "Complete interior clean plus exterior wash, decontamination and protection",
       "Hot-water extraction and deeper interior restoration where needed",
@@ -96,18 +112,18 @@ const tiers = [
     id: "ceramic",
     icon: Shield,
     name: "Ceramic Coating",
-    price: "from $1,000",
+    pricing:
+      "Packages start at $1,000; final pricing depends on vehicle size, paint condition, required preparation, and selected package.",
     duration: "Est. 1–3 days",
     idealFor:
       "New vehicles, high-value cars, owners who want long-term, low-maintenance protection",
     image: audiQ5,
     blurb:
+      "Professional System X coatings create a hard, hydrophobic surface that enhances gloss and makes routine washing easier. Product durability and any applicable warranty depend on the selected product, its terms, and maintenance.",
+    description:
       "As a System X certified installer, Kevin applies professional-grade ceramic coatings with careful preparation, including paint correction where required, panel wiping, and controlled curing conditions. The result is a hard, slick, hydrophobic surface that enhances gloss, improves resistance to environmental contamination, and makes routine washing easier. Product durability and any applicable manufacturer warranty depend on the specific System X product, its warranty terms, and proper maintenance.",
+    options: CERAMIC_PACKAGE_OPTIONS.map((option) => option.label),
     included: [
-      "3-Year Ceramic Protection",
-      "System X 6-Year Ceramic Coating",
-      "Correction + 6-Year Ceramic",
-      "Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected.",
       "Full chemical and clay decontamination",
       "Machine polish to remove marring before coating",
       "IPA panel wipe to strip all polishing oils",
@@ -121,13 +137,17 @@ const tiers = [
     id: "paint-protection",
     icon: Gem,
     name: "Full Detail + Paint Enhancement",
-    price: "cars from $450",
+    pricing:
+      "Cars from $450; compact SUVs from $475; mid-size SUVs from $550; large / 3-row SUVs from $600; XL SUVs from $700; pickup trucks from $600; large / HD trucks from $700.",
     duration: "Est. 4 hours – 1 day",
     idealFor:
       "Owners who want a complete detail plus noticeably improved gloss in one visit",
     image: pontiacTransAm,
     blurb:
-      "Prestige Shine most popular combination: a complete Full Detail paired with a 1-step paint enhancement that lifts gloss and reduces light swirling in the same appointment. Pricing follows vehicle size: cars from $450, compact SUVs from $475, mid-size SUVs from $550, large / 3-row SUVs from $600, XL SUVs from $700, pickup trucks from $600 and large / HD trucks from $700.",
+      "A one-visit option for owners who want a full detail alongside improved gloss and reduced light swirling.",
+    description:
+      "Prestige Shine's most popular combination: a complete Full Detail paired with a 1-step paint enhancement that lifts gloss and reduces light swirling in the same appointment.",
+    options: [],
     included: [
       "Complete interior and exterior Full Detail",
       "Full chemical and clay decontamination before polishing",
@@ -142,16 +162,17 @@ const tiers = [
     id: "paint-correction",
     icon: Car,
     name: "Paint Correction",
-    price: "from $300",
+    pricing:
+      "1-Step Paint Enhancement from $300; 2-Step Paint Correction from $600; Advanced / Multi-Stage Paint Correction from $900.",
     duration: "Est. 1–3 days",
     idealFor: "Swirled, dull, oxidised or previously poorly-washed paint",
     image: camaro,
     blurb:
+      "A staged machine-polishing service for swirled, dull, oxidised, or previously poorly-washed paint.",
+    description:
       "Paint correction is where some of the biggest transformations happen. Kevin measures paint thickness, assesses the condition of the panels, and machine polishes in stages to reduce or remove swirls, wash marring, and oxidation rather than simply filling them in. Under direct light, the difference can be striking: sharper reflections, richer colour, and a clearer, more refined finish.",
+    options: [],
     included: [
-      "1-Step Paint Enhancement: from $300",
-      "2-Step Paint Correction: from $600",
-      "Advanced / Multi-Stage Paint Correction: from $900",
       "Paint depth measurement and test-spot panel work",
       "Compounding stage to remove defects",
       "Refining polish for a hologram-free finish",
@@ -198,7 +219,7 @@ export const Route = createFileRoute("/services")({
       {
         name: "description",
         content:
-          "Interior detailing, exterior detailing, full detail packages from $200, full detail + paint enhancement from $450, professional ceramic coating packages starting at $1,000 and paint correction in Miramichi, NB.",
+          "Professional interior and exterior detailing, full detail packages, paint enhancement, ceramic coating and paint correction in Miramichi, NB.",
       },
       {
         property: "og:title",
@@ -207,7 +228,7 @@ export const Route = createFileRoute("/services")({
       {
         property: "og:description",
         content:
-          "Interior, exterior, full detail packages, paint enhancement, ceramic coating and paint correction every vehicle is personally inspected and quality-controlled by Kevin in Miramichi, NB.",
+          "Explore Prestige Shine's six detailing services in Miramichi, NB, with clear service details, included work, and pricing information.",
       },
     ],
     links: [
@@ -223,16 +244,29 @@ export const Route = createFileRoute("/services")({
 function Services() {
   const [active, setActive] = useState(tiers[0].id);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [selectedCeramicPackage, setSelectedCeramicPackage] =
+    useState<CeramicPackageKey | null>(null);
+  const [expandedServices, setExpandedServices] = useState<string[]>([]);
   const { open } = useLeadDialog();
 
   const tier = tiers.find((t) => t.id === active)!;
-  const Icon = tier.icon;
-
+  const quotePresetKey = getServiceQuotePresetKey(
+    tier.id,
+    selectedCeramicPackage ?? undefined,
+  );
   const toggleAddon = (key: string) => {
     setSelectedAddons((current) =>
       current.includes(key)
         ? current.filter((item) => item !== key)
         : [...current, key],
+    );
+  };
+
+  const toggleServiceDetails = (id: string) => {
+    setExpandedServices((current) =>
+      current.includes(id)
+        ? current.filter((serviceId) => serviceId !== id)
+        : [...current, id],
     );
   };
 
@@ -244,15 +278,15 @@ function Services() {
         subtitle="Six core services plus a menu of precision add-ons. Every vehicle is personally inspected and quality-controlled by Kevin at Prestige Shine Auto Detailing in Miramichi, NB. By Appointment Only, with drop-off at Kevin's dedicated detailing and coating shop."
       />
 
-      {/* Swipeable tier carousel */}
+      {/* Swipeable service selector */}
       <section className="mx-auto max-w-6xl px-4 py-10">
         <div className="mb-5 flex items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-brand">
-              Our Services
+              Choose a service
             </p>
             <h2 className="mt-1 text-2xl font-bold text-ink">
-              Swipe to explore each service
+              Select a service to get an estimate
             </h2>
           </div>
           <p className="hidden text-xs text-muted-foreground sm:block">
@@ -299,19 +333,11 @@ function Services() {
                             <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-white">
                               <TIcon className="h-4 w-4" />
                             </span>
-
-                            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold backdrop-blur">
-                              {t.price}
-                            </span>
                           </div>
 
                           <h3 className="mt-3 text-lg font-extrabold leading-tight">
                             {t.name}
                           </h3>
-
-                          <p className="mt-1 text-xs text-white/70">
-                            {t.duration}
-                          </p>
                         </div>
 
                         {isActive && (
@@ -332,95 +358,67 @@ function Services() {
         </Carousel>
       </section>
 
-      {/* Active tier detail */}
+      {/* Selected service actions */}
       <section className="mx-auto max-w-6xl px-4 pb-6">
         <Reveal>
-          <article className="rounded-3xl border border-border bg-white p-6 sm:p-10">
-            <div className="flex items-start gap-4">
-              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand/15 text-ink">
-                <Icon className="h-7 w-7" />
-              </div>
-
-              <div className="min-w-0">
-                <h2 className="text-2xl font-extrabold text-ink">
-                  {tier.name}
-                </h2>
-                <p className="mt-1 text-xl font-bold text-brand">
-                  {tier.price}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap gap-3 text-sm">
-              <span className="rounded-full border border-border bg-surface px-3 py-1">
-                <strong>Estimated duration:</strong> {tier.duration}
-              </span>
-
-              <span className="rounded-full border border-border bg-surface px-3 py-1">
-                <strong>Ideal for:</strong> {tier.idealFor}
-              </span>
-            </div>
-
-            <p className="mt-3 text-xs text-muted-foreground">
-              All durations are estimates and depend on vehicle size,
-              condition, and any add-ons.
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-white p-5 sm:px-7">
+            <p className="font-semibold text-ink">
+              Selected service: <span className="text-brand">{tier.name}</span>
             </p>
-
-            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-              {tier.blurb}
-            </p>
-
-            <p className="mt-3 text-xs text-muted-foreground">
-              Prices shown are starting estimates. Final pricing is based on
-              vehicle size and condition. Excessive pet hair, staining, heavy
-              soiling, or unusually neglected vehicles may cost more.
-            </p>
-
-            <h3 className="mt-7 text-sm font-bold uppercase tracking-wide text-muted-foreground">
-              What's included
-            </h3>
-
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {tier.included.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-start gap-3 rounded-xl border border-border bg-surface/40 p-3"
-                >
-                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white">
-                    <Check className="h-3 w-3" strokeWidth={3} />
-                  </span>
-
-                  <span className="text-sm leading-snug text-ink">
-                    {item}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-6 flex flex-wrap gap-3">
+            {tier.id === "ceramic" && (
+              <fieldset className="w-full">
+                <legend className="mb-2 text-sm font-bold text-ink">
+                  Choose a ceramic coating package
+                </legend>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {CERAMIC_PACKAGE_OPTIONS.map((option) => (
+                    <label
+                      key={option.key}
+                      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
+                        selectedCeramicPackage === option.key
+                          ? "border-brand bg-brand/5"
+                          : "border-border hover:border-brand/50"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="ceramic-package"
+                        value={option.key}
+                        checked={selectedCeramicPackage === option.key}
+                        onChange={() => setSelectedCeramicPackage(option.key)}
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <div className="flex flex-wrap gap-3">
               <a
                 href="https://wa.me/15062514451?text=Hi%20Prestige Shine%2C%20I%27d%20like%20to%20book%20a%20detailing%20appointment."
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white"
               >
-                Book this service
+                Book by WhatsApp
               </a>
 
               <button
                 type="button"
-                onClick={() =>
+                disabled={!quotePresetKey}
+                onClick={() => {
+                  if (!quotePresetKey) return;
                   open({
-                    serviceKey: active,
+                    serviceKey: quotePresetKey,
                     addonKeys: selectedAddons,
-                  })
-                }
-                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:border-ink"
+                  });
+                }}
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-6 py-3 text-sm font-semibold text-ink transition hover:border-ink disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Get an estimate
               </button>
             </div>
-          </article>
+          </div>
         </Reveal>
       </section>
 
@@ -430,64 +428,117 @@ function Services() {
       >
         <div className="mb-6 max-w-3xl">
           <p className="text-xs font-bold uppercase tracking-wide text-brand">
-            Service details
+            Details for all six services
           </p>
           <h2
             id="service-details-heading"
             className="mt-2 text-2xl font-bold text-ink sm:text-3xl"
           >
-            What each detail includes
+            Service details
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Compare the work included in each service, who it suits, and the
-            current starting prices. Final pricing depends on vehicle size and
+            Review what's included, typical timing, and pricing for each
+            service. Final quotes are confirmed based on vehicle size and
             condition.
           </p>
         </div>
 
         <div className="grid gap-5 lg:grid-cols-2">
-          {tiers.map((service) => (
-            <article
-              key={service.id}
-              className="rounded-3xl border border-border bg-white p-6 shadow-sm sm:p-8"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
+          {tiers.map((service) => {
+            const isExpanded = expandedServices.includes(service.id);
+
+            return (
+              <article
+                key={service.id}
+                className="rounded-3xl border border-border bg-white p-5 shadow-sm sm:p-8"
+              >
                 <h3 className="text-xl font-extrabold text-ink">
                   {service.name}
                 </h3>
-                <span className="rounded-full bg-brand/10 px-3 py-1 text-sm font-bold text-ink">
-                  {service.price}
-                </span>
-              </div>
 
-              <p className="mt-2 text-sm font-medium text-muted-foreground">
-                {service.duration} · Ideal for: {service.idealFor}
-              </p>
+                <p className="mt-2 text-sm font-medium text-muted-foreground">
+                  {service.duration}
+                </p>
 
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                {service.blurb}
-              </p>
+                <p className="mt-3 break-words text-sm font-semibold text-ink">
+                  {service.pricing}
+                </p>
 
-              <h4 className="mt-5 text-sm font-bold uppercase tracking-wide text-ink">
-                Included in this service
-              </h4>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {service.included.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2 text-sm leading-snug text-muted-foreground"
-                  >
-                    <Check
-                      aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-brand"
-                      strokeWidth={3}
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
+                <p className="mt-4 text-sm leading-relaxed text-muted-foreground md:hidden">
+                  {service.blurb}
+                </p>
+
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  aria-controls={`service-details-${service.id}`}
+                  onClick={() => toggleServiceDetails(service.id)}
+                  className="mt-4 flex min-h-11 w-full items-center justify-between rounded-xl border border-border px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden"
+                >
+                  <span>
+                    {isExpanded ? "Hide details" : "View full details"}
+                  </span>
+                  {isExpanded ? (
+                    <Minus aria-hidden="true" className="h-4 w-4" />
+                  ) : (
+                    <Plus aria-hidden="true" className="h-4 w-4" />
+                  )}
+                </button>
+
+                <div
+                  id={`service-details-${service.id}`}
+                  className={
+                    isExpanded
+                      ? "mt-5 border-t border-border pt-5"
+                      : "hidden md:mt-5 md:block md:border-t md:border-border md:pt-5"
+                  }
+                >
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {service.description}
+                  </p>
+
+                  <h4 className="mt-5 text-sm font-bold uppercase tracking-wide text-ink">
+                    Ideal for
+                  </h4>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {service.idealFor}
+                  </p>
+
+                  {service.options.length > 0 && (
+                    <>
+                      <h4 className="mt-5 text-sm font-bold uppercase tracking-wide text-ink">
+                        Ceramic coating packages
+                      </h4>
+                      <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">
+                        {service.options.map((option) => (
+                          <li key={option}>{option}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+
+                  <h4 className="mt-5 text-sm font-bold uppercase tracking-wide text-ink">
+                    Included in this service
+                  </h4>
+                  <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {service.included.map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2 text-sm leading-snug text-muted-foreground"
+                      >
+                        <Check
+                          aria-hidden="true"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-brand"
+                          strokeWidth={3}
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
