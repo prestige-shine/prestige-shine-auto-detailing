@@ -5,6 +5,11 @@ import {
   LeadPhotoUploadError,
   prepareLeadPhotoForUpload,
 } from "@/lib/photo-upload";
+import { CERAMIC_PACKAGE_OPTIONS } from "@/lib/quote-presets";
+import {
+  formatPrice,
+  getCeramicPackageStartingPrice,
+} from "@/lib/pricing";
 
 export type LeadSubmission = {
   full_name: string;
@@ -110,9 +115,11 @@ export const SERVICE_OPTIONS = [
   { key: "paint-enhancement", label: "1-Step Paint Enhancement", desc: "Improves gloss and reduces light swirls. From $300." },
   { key: "paint-correction", label: "2-Step Paint Correction", desc: "Targets moderate swirls, oxidation and paint defects. From $600." },
   { key: "paint-correction-advanced", label: "Advanced / Multi-Stage Paint Correction", desc: "For heavier defects and restoration-level work. From $900." },
-  { key: "ceramic-3", label: "3-Year Ceramic Protection", desc: "Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected." },
-  { key: "ceramic-6", label: "System X 6-Year Ceramic Coating", desc: "Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected." },
-  { key: "ceramic-correction", label: "Correction + 6-Year Ceramic", desc: "Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected." },
+  ...CERAMIC_PACKAGE_OPTIONS.map((option) => ({
+    key: option.key,
+    label: option.label,
+    desc: `${option.product}. ${option.protection}${option.registration ? `. ${option.registration}` : ""}. Starting at ${formatPrice(getCeramicPackageStartingPrice(option.key))} CAD. ${option.flagship ? "Flagship package. " : ""}Final pricing is a custom quote.`,
+  })),
   { key: "engine-bay", label: "Engine Bay Detail", desc: "Safe degrease & dress of the engine bay." },
   { key: "headlight", label: "Headlight Restoration", desc: "Restore clarity to yellowed lenses." },
   { key: "maintenance", label: "Maintenance Detail", desc: "Regular upkeep between full details." },

@@ -5,6 +5,12 @@ import {
   getServiceQuotePresetKey,
   SERVICE_TIER_QUOTE_PRESETS,
 } from "../src/lib/quote-presets.ts";
+import {
+  calculateEstimate,
+  getCeramicPackageStartingPrice,
+  serviceLabel,
+} from "../src/lib/pricing.ts";
+import { CHRISTMAS_CERAMIC_PROMOTION } from "../src/lib/christmas-ceramic-promotion.ts";
 import { QuoteUploadSession } from "../src/lib/quote-upload-session.ts";
 
 function deferred() {
@@ -42,9 +48,9 @@ test("maps each ceramic package to its own quote key", () => {
   assert.deepEqual(
     CERAMIC_PACKAGE_OPTIONS.map(({ label, key }) => [label, key]),
     [
-      ["3-Year Ceramic Protection", "ceramic-3"],
-      ["System X 6-Year Ceramic Coating", "ceramic-6"],
-      ["Correction + 6-Year Ceramic", "ceramic-correction"],
+      ["Prestige Protection", "ceramic-prestige-protection"],
+      ["Prestige Premium", "ceramic-prestige-premium"],
+      ["Prestige Elite", "ceramic-prestige-elite"],
     ],
   );
 
@@ -55,6 +61,85 @@ test("maps each ceramic package to its own quote key", () => {
     );
   }
   assert.equal(getServiceQuotePresetKey("ceramic", "unknown"), undefined);
+});
+
+test("ceramic package starting prices remain custom quotes", () => {
+  const startingPrices = [1000, 1200, 1450];
+
+  CERAMIC_PACKAGE_OPTIONS.forEach((option, index) => {
+    assert.equal(
+      getCeramicPackageStartingPrice(option.key),
+      startingPrices[index],
+    );
+
+    const estimate = calculateEstimate({
+      vehicleSize: "car",
+      services: [option.key],
+      conditions: [],
+    });
+
+    assert.equal(estimate.requiresCustomQuote, true);
+    assert.equal(estimate.low, 0);
+    assert.equal(estimate.high, 0);
+    assert.equal(estimate.serviceLabel, option.label);
+  });
+});
+
+test("legacy ceramic quote keys remain supported but are not package options", () => {
+  const legacyPackages = [
+    ["ceramic-3", "3-Year Ceramic Protection"],
+    ["ceramic-6", "System X 6-Year Ceramic Coating"],
+    ["ceramic-correction", "Correction + 6-Year Ceramic"],
+  ];
+
+  for (const [key, label] of legacyPackages) {
+    assert.equal(getServiceQuotePresetKey("ceramic", key), key);
+    assert.equal(serviceLabel(key), label);
+    assert.equal(
+      calculateEstimate({
+        vehicleSize: "car",
+        services: [key],
+        conditions: [],
+      }).requiresCustomQuote,
+      true,
+    );
+  }
+
+  assert.equal(
+    CERAMIC_PACKAGE_OPTIONS.some((option) => option.key === "ceramic-correction"),
+    false,
+  );
+});
+
+test("Christmas introductory prices use the permanent package quote keys", () => {
+  const permanentStartingPrices = [1000, 1200, 1450];
+  const promotionalStartingPrices = [950, 1100, 1250];
+
+  CERAMIC_PACKAGE_OPTIONS.forEach((option, index) => {
+    assert.equal(
+      getServiceQuotePresetKey("ceramic", option.key),
+      option.key,
+    );
+    assert.equal(
+      getCeramicPackageStartingPrice(option.key),
+      permanentStartingPrices[index],
+    );
+    assert.equal(
+      CHRISTMAS_CERAMIC_PROMOTION.startingPrices[option.key],
+      promotionalStartingPrices[index],
+    );
+    assert.notEqual(
+      CHRISTMAS_CERAMIC_PROMOTION.startingPrices[option.key],
+      getCeramicPackageStartingPrice(option.key),
+    );
+  });
+
+  assert.equal(CHRISTMAS_CERAMIC_PROMOTION.bookingDeadline, "December 31, 2026");
+  assert.equal(
+    CHRISTMAS_CERAMIC_PROMOTION.installationWindow,
+    "January or February 2027",
+  );
+  assert.equal(CHRISTMAS_CERAMIC_PROMOTION.depositAmount, 150);
 });
 
 test("ignores an old upload failure after the dialog is reopened", async () => {

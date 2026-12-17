@@ -1,3 +1,8 @@
+import {
+  CERAMIC_PACKAGE_OPTIONS,
+  type CeramicPackageKey,
+} from "./quote-presets.ts";
+
 /**
  * PRICING CONFIGURATION
  * -----------------------------------------------------------
@@ -18,7 +23,15 @@ export const VEHICLE_SIZES = [
 
 export type VehicleSizeKey = (typeof VEHICLE_SIZES)[number]["key"];
 
-const ceramicPackagesStartingAt = 1000;
+const ceramicPackageStartingPrices = {
+  "ceramic-prestige-protection": 1000,
+  "ceramic-prestige-premium": 1200,
+  "ceramic-prestige-elite": 1450,
+} satisfies Record<CeramicPackageKey, number>;
+
+const ceramicPackagesStartingAt = Math.min(
+  ...Object.values(ceramicPackageStartingPrices),
+);
 
 export const PRICING_CONFIG = {
   currency: "$",
@@ -50,6 +63,7 @@ export const PRICING_CONFIG = {
   paintCorrection2Step: 600,
   paintCorrectionAdvanced: 900,
   ceramicPackagesStartingAt,
+  ceramicPackageStartingPrices,
 
   /** Optional add-on services. */
 addOns: {
@@ -76,19 +90,36 @@ addOns: {
     estimate:
       "Prices shown are starting estimates. Final pricing is confirmed after reviewing vehicle size, condition, and any additional factors that may affect the scope of work.",
     ceramic:
-      `Professional Ceramic Coating Packages starting at $${ceramicPackagesStartingAt.toLocaleString()}, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected.`,
+      "Ceramic coating packages are custom quotes. Final pricing depends on the selected package, vehicle size, paint condition, and preparation required. Warranty and guarantee claims are subject to applicable manufacturer terms, registration, and maintenance requirements.",
   },
 } as const;
 
-const CERAMIC_SERVICE_KEYS = new Set([
+const LEGACY_CERAMIC_SERVICE_KEYS = [
   "ceramic-3",
   "ceramic-6",
   "ceramic-correction",
+] as const;
+
+const CERAMIC_SERVICE_KEYS = new Set<string>([
+  ...CERAMIC_PACKAGE_OPTIONS.map((option) => option.key),
+  ...LEGACY_CERAMIC_SERVICE_KEYS,
 ]);
+
+export function getCeramicPackageStartingPrice(key?: string) {
+  const option = CERAMIC_PACKAGE_OPTIONS.find(
+    (packageOption) => packageOption.key === key,
+  );
+
+  return option
+    ? PRICING_CONFIG.ceramicPackageStartingPrices[option.key]
+    : PRICING_CONFIG.ceramicPackagesStartingAt;
+}
 
 /** Starting price used by the estimator, keyed by service option. */
 function servicePrice(key: string, size: VehicleSizeKey): number | null {
   const c = PRICING_CONFIG;
+  if (CERAMIC_SERVICE_KEYS.has(key)) return null;
+
   switch (key) {
     case "full":
     case "interior":
@@ -103,10 +134,6 @@ function servicePrice(key: string, size: VehicleSizeKey): number | null {
       return c.paintCorrection2Step;
     case "paint-correction-advanced":
       return c.paintCorrectionAdvanced;
-    case "ceramic-3":
-    case "ceramic-6":
-    case "ceramic-correction":
-      return null;
     default:
       return c.addOns[key as keyof typeof c.addOns] ?? null;
   }
@@ -139,6 +166,9 @@ const SERVICE_LABELS: Record<string, string> = {
   "paint-enhancement": "1-Step Paint Enhancement",
   "paint-correction": "2-Step Paint Correction",
   "paint-correction-advanced": "Advanced / Multi-Stage Paint Correction",
+  "ceramic-prestige-protection": "Prestige Protection",
+  "ceramic-prestige-premium": "Prestige Premium",
+  "ceramic-prestige-elite": "Prestige Elite",
   "ceramic-3": "3-Year Ceramic Protection",
   "ceramic-6": "System X 6-Year Ceramic Coating",
   "ceramic-correction": "Correction + 6-Year Ceramic",

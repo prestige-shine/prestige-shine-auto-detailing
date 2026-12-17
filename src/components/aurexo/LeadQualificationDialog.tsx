@@ -39,6 +39,7 @@ import {
   LeadPhotoUploadError,
 } from "@/lib/photo-upload";
 import { QuoteUploadSession } from "@/lib/quote-upload-session";
+import type { ChristmasCeramicPromotionQuoteContext } from "@/lib/christmas-ceramic-promotion";
 import {
   sendLeadNotification,
   sendCustomerConfirmation,
@@ -47,16 +48,20 @@ import { reportLeadNotification, signLeadPhotos } from "@/lib/leads.functions";
 import {
   calculateEstimate,
   formatPrice,
+  getCeramicPackageStartingPrice,
+  serviceLabel,
   VEHICLE_SIZES,
   PRICING_CONFIG,
   type VehicleSizeKey,
 } from "@/lib/pricing";
+import { CERAMIC_PACKAGE_OPTIONS } from "@/lib/quote-presets";
 
 type Props = {
   open: boolean;
   onClose: () => void;
   presetServiceKey?: string;
   presetAddonKeys?: string[];
+  promotion?: ChristmasCeramicPromotionQuoteContext;
 };
 
 type FormState = {
@@ -147,6 +152,9 @@ const SERVICE_ICONS = {
   "1-Step Paint Enhancement": Paintbrush,
   "2-Step Paint Correction": Paintbrush,
   "Advanced / Multi-Stage Paint Correction": Paintbrush,
+  "Prestige Protection": ShieldCheck,
+  "Prestige Premium": ShieldCheck,
+  "Prestige Elite": ShieldCheck,
   "3-Year Ceramic Protection": ShieldCheck,
   "System X 6-Year Ceramic Coating": ShieldCheck,
   "Correction + 6-Year Ceramic": ShieldCheck,
@@ -161,6 +169,7 @@ export function LeadQualificationDialog({
   onClose,
   presetServiceKey,
   presetAddonKeys,
+  promotion,
 }: Props) {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -194,7 +203,7 @@ export function LeadQualificationDialog({
     return () => {
       uploadSession.closeSession(sessionId);
     };
-  }, [open, presetServiceKey, presetAddonKeys]);
+  }, [open, presetServiceKey, presetAddonKeys, promotion]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
@@ -388,9 +397,15 @@ export function LeadQualificationDialog({
 
     try {
       const services = [
-        ...form.services.map(
-          (k) => SERVICE_OPTIONS.find((s) => s.key === k)?.label ?? k,
-        ),
+        ...form.services.map((key) => {
+          const label =
+            SERVICE_OPTIONS.find((service) => service.key === key)?.label ??
+            serviceLabel(key);
+
+          return promotion?.serviceKey === key
+            ? `${promotion.promotionName} — ${label} (promotional starting price ${formatPrice(promotion.promotionalStartingPrice)} CAD)`
+            : label;
+        }),
         ...form.addons.map(
           (k) => ADDON_OPTIONS.find((a) => a.key === k)?.label ?? k,
         ),
@@ -586,6 +601,25 @@ export function LeadQualificationDialog({
               key={step}
               className="animate-in fade-in slide-in-from-bottom-2 duration-300"
             >
+              {promotion && form.services.includes(promotion.serviceKey) && (
+                <aside className="mb-5 rounded-2xl border border-brand/30 bg-brand/5 p-4">
+                  <p className="text-sm font-extrabold text-ink">
+                    {promotion.promotionName} —{" "}
+                    {serviceLabel(promotion.serviceKey)}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-ink">
+                    Special introductory starting price:{" "}
+                    {formatPrice(promotion.promotionalStartingPrice)} CAD
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                    Book by {promotion.bookingDeadline} for installation in{" "}
+                    {promotion.installationWindow}. A{" "}
+                    {formatPrice(promotion.depositAmount)} CAD deposit secures
+                    the appointment and is applied to the final balance.
+                  </p>
+                </aside>
+              )}
+
               {step === 1 && (
                 <StepCustomer
                   form={form}
@@ -647,6 +681,7 @@ export function LeadQualificationDialog({
                 <StepEstimate
                   form={form}
                   submitting={submitting}
+                  promotion={promotion}
                   onSubmit={doSubmit}
                   onEdit={() => setStep(1)}
                 />
@@ -1664,7 +1699,7 @@ function StepReview({
             .map(
               (k) =>
                 SERVICE_OPTIONS.find((s) => s.key === k)?.label ??
-                k,
+                serviceLabel(k),
             )
             .join(", ") || "Not provided"}
 
@@ -1774,11 +1809,13 @@ function StepReview({
 function StepEstimate({
   form,
   submitting,
+  promotion,
   onSubmit,
   onEdit,
 }: {
   form: FormState;
   submitting: boolean;
+  promotion?: ChristmasCeramicPromotionQuoteContext;
   onSubmit: () => void;
   onEdit: () => void;
 }) {
@@ -1791,6 +1828,27 @@ function StepEstimate({
 
   const hasCustomService = form.services.includes("other");
   const requiresCustomQuote = hasCustomService || est.requiresCustomQuote;
+  const activePromotion =
+    promotion && form.services.includes(promotion.serviceKey)
+      ? promotion
+      : undefined;
+  const selectedCeramicServices = form.services.filter((key) =>
+    key.startsWith("ceramic-"),
+  );
+  const selectedCurrentCeramicPackage =
+    selectedCeramicServices.length === 1
+      ? CERAMIC_PACKAGE_OPTIONS.find(
+          (option) => option.key === selectedCeramicServices[0],
+        )
+      : undefined;
+  const ceramicStartingPrice =
+    selectedCeramicServices.length > 1
+      ? null
+      : activePromotion
+        ? activePromotion.promotionalStartingPrice
+        : selectedCurrentCeramicPackage
+          ? getCeramicPackageStartingPrice(selectedCurrentCeramicPackage.key)
+          : PRICING_CONFIG.ceramicPackagesStartingAt;
 
   return (
     <div>
@@ -1798,7 +1856,9 @@ function StepEstimate({
         eyebrow="Estimate"
         title={
           requiresCustomQuote
-            ? "Your Custom Estimate"
+            ? activePromotion
+              ? "Your Promotional Custom Estimate"
+              : "Your Custom Estimate"
             : "Your Estimated Starting Price"
         }
         sub={`${est.serviceLabel} · ${est.vehicleSizeLabel}`}
@@ -1825,7 +1885,9 @@ function StepEstimate({
 
         <p className="mt-2 text-4xl font-extrabold text-ink sm:text-5xl">
           {est.requiresCustomQuote
-            ? `Starting at ${formatPrice(PRICING_CONFIG.ceramicPackagesStartingAt)}`
+            ? ceramicStartingPrice === null
+              ? "Custom Quote"
+              : `Starting at ${formatPrice(ceramicStartingPrice)} CAD`
             : hasCustomService
             ? "Custom Estimate"
             : est.isRange

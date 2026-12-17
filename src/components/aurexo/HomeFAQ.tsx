@@ -4,7 +4,7 @@ import { Plus, Minus } from "lucide-react";
 const FAQS: { q: string; a: string }[] = [
   {
     q: "How long does a ceramic coating last on a Miramichi-driven vehicle?",
-    a: "It depends on the package. Kevin offers 3-Year Ceramic Protection, System X 6-Year Ceramic Coating, and Correction + 6-Year Ceramic. Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected. Ceramic coating performance and durability depend on the specific product and proper maintenance, including regular pH-neutral washes.",
+    a: "Prestige Protection uses Gtechniq Crystal Serum Light + EXO for up to 5 years of protection and starts at $1,000 CAD. Prestige Premium uses System X Pro+, includes a 6-year warranty, is eligible for CARFAX registration, and starts at $1,200 CAD. Flagship Prestige Elite uses Gtechniq Crystal Serum Ultra + EXO, has a 9-year manufacturer guarantee, and starts at $1,450 CAD. All are custom quotes. Warranty and guarantee claims are subject to applicable manufacturer terms, registration, and maintenance requirements.",
   },
   {
     q: "What's the difference between a polish, a paint correction, and full multi-stage correction?",

@@ -22,6 +22,12 @@ import { BookingWidget } from "@/components/aurexo/BookingWidget";
 import { WHATSAPP_NUMBER } from "@/lib/whatsapp";
 import { articles } from "@/lib/articles";
 import { CertificationCards } from "@/components/aurexo/CertificationCards";
+import { ChristmasCeramicPromotion } from "@/components/aurexo/ChristmasCeramicPromotion";
+import { CERAMIC_PACKAGE_OPTIONS } from "@/lib/quote-presets";
+import {
+  formatPrice,
+  getCeramicPackageStartingPrice,
+} from "@/lib/pricing";
 import heroCollage from "@/assets/hero-collage.png";
 import prestigeShineLogo from "@/assets/prestige-shine-logo.png";
 import prestigeShineSocialImage from "@/assets/prestige-shine-lgo.jpg";
@@ -110,8 +116,11 @@ const TIERS = [
   },
   {
     name: "Ceramic Coating",
-    desc: "Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected — prepped, polished and coated panel by panel.",
-    price: "From $1,000",
+    desc: `${CERAMIC_PACKAGE_OPTIONS.map(
+      (option) =>
+        `${option.label} from ${formatPrice(getCeramicPackageStartingPrice(option.key))} CAD`,
+    ).join(", ")}. Prestige Elite is the flagship. Every package is a custom quote.`,
+    price: "From $1,000 CAD",
     image: audiQ5,
   },
   {
@@ -312,6 +321,8 @@ function Home() {
           </div>
         </div>
       </section>
+
+      <ChristmasCeramicPromotion />
 
       {/* Trust Strip */}
       <section className="border-b border-border bg-white">

@@ -14,7 +14,7 @@ const groups = [
       ],
       [
         "How long does a ceramic coating last?",
-        "Durability and applicable manufacturer warranty coverage depend on the specific System X coating installed. Our options include 3-Year Ceramic Protection, System X 6-Year Ceramic Coating, and Correction + 6-Year Ceramic. Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected. The applicable System X warranty terms, registration, inspection requirements, and maintenance conditions apply to the specific product installed.",
+        "Protection and any applicable warranty or guarantee depend on the selected product and manufacturer requirements. Prestige Protection uses Gtechniq Crystal Serum Light + EXO for up to 5 years of protection and starts at $1,000 CAD. Prestige Premium uses System X Pro+, includes a 6-year warranty, is eligible for CARFAX registration, and starts at $1,200 CAD. Flagship Prestige Elite uses Gtechniq Crystal Serum Ultra + EXO, has a 9-year manufacturer guarantee, and starts at $1,450 CAD. All packages are custom quotes; warranty and guarantee claims are subject to manufacturer terms, registration, and maintenance requirements.",
       ],
       [
         "Does paint need to be corrected before coating?",
@@ -93,7 +93,7 @@ const groups = [
       ],
       [
         "Are prices fixed or are there surprises?",
-        "All pricing is confirmed before work begins. If additional issues are discovered during check-in, such as more severe paint damage than initially expected, Kevin will document the condition with photos and explain any additional work and associated cost before proceeding. No additional work will be carried out without your approval. Full Detail starts at $200 for cars, with pricing varying by vehicle size: $225 for compact SUVs, $275 for mid-size SUVs, $300 for large/3-row SUVs, $350 for XL SUVs, $300 for pickup trucks, and $350 for large/HD trucks. Full Detail + Paint Enhancement starts at $450 for cars and can range up to $700 for XL SUVs and HD trucks. Paint enhancement starts at $300, two-step correction at $600, and advanced multi-stage correction at $900. Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected. Excessive pet hair, staining, heavy soiling, or unusually neglected vehicles may require additional charges. Kevin will confirm the final price before work begins.",
+        "All pricing is confirmed before work begins. If additional issues are discovered during check-in, such as more severe paint damage than initially expected, Kevin will document the condition with photos and explain any additional work and associated cost before proceeding. No additional work will be carried out without your approval. Full Detail starts at $200 for cars, with pricing varying by vehicle size: $225 for compact SUVs, $275 for mid-size SUVs, $300 for large/3-row SUVs, $350 for XL SUVs, $300 for pickup trucks, and $350 for large/HD trucks. Full Detail + Paint Enhancement starts at $450 for cars and can range up to $700 for XL SUVs and HD trucks. Paint enhancement starts at $300, two-step correction at $600, and advanced multi-stage correction at $900. Ceramic coating packages start at $1,000 CAD for Prestige Protection, $1,200 CAD for Prestige Premium, and $1,450 CAD for flagship Prestige Elite. These are starting prices; each coating package is a custom quote. Excessive pet hair, staining, heavy soiling, or unusually neglected vehicles may require additional charges. Kevin will confirm the final price before work begins.",
       ],
       [
         "What is your cancellation policy?",
@@ -101,7 +101,7 @@ const groups = [
       ],
       [
         "What ceramic packages do you offer?",
-        "Three ceramic coating options are available: 3-Year Ceramic Protection, System X 6-Year Ceramic Coating, and Correction + 6-Year Ceramic. Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected. Kevin is a System X certified installer and will recommend the appropriate option after reviewing the condition of your paint. Product durability and any applicable manufacturer warranty are subject to the specific System X product, warranty terms, and required maintenance.",
+        "Three custom-quote packages are available: Prestige Protection with Gtechniq Crystal Serum Light + EXO (up to 5 years of protection), starting at $1,000 CAD; Prestige Premium with System X Pro+ (6-year warranty, eligible for CARFAX registration), starting at $1,200 CAD; and flagship Prestige Elite with Gtechniq Crystal Serum Ultra + EXO (9-year manufacturer guarantee), starting at $1,450 CAD. Warranty and guarantee claims are subject to applicable manufacturer terms, registration, and maintenance requirements.",
       ],
     ],
   },
