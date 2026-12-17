@@ -15,6 +15,14 @@ import {
   type ChristmasCeramicPromotionQuoteContext,
 } from "@/lib/christmas-ceramic-promotion";
 import { formatPrice, getCeramicPackageStartingPrice } from "@/lib/pricing";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const CERAMIC_PROJECT_IDS = new Set([
   "audi-q5-ceramic-coating",
@@ -383,21 +391,51 @@ export function ChristmasCeramicPromotion() {
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
-            {CERAMIC_PROJECTS.map((project) => (
-              <figure key={project.id} className="min-w-0 overflow-hidden rounded-xl">
-                <img
-                  src={project.gallery?.[0] ?? project.img}
-                  alt={`${project.title} completed project photograph`}
-                  loading="lazy"
-                  className="aspect-[4/3] w-full object-cover"
-                />
-                <figcaption className="mt-1 truncate text-center text-[10px] font-semibold text-white/70 sm:text-xs">
-                  {project.title
-                    .replace(": Ceramic Coating", "")
-                    .replace("Chevrolet ", "")}
-                </figcaption>
-              </figure>
-            ))}
+            {CERAMIC_PROJECTS.map((project) => {
+              const image = project.gallery?.[0] ?? project.img;
+              const caption = project.title
+                .replace(": Ceramic Coating", "")
+                .replace("Chevrolet ", "");
+              const imageAlt = `${project.title} completed project photograph`;
+
+              return (
+                <Dialog key={project.id}>
+                  <figure className="min-w-0 overflow-hidden rounded-xl">
+                    <DialogTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`View larger photo: ${caption}`}
+                        className="group block w-full cursor-zoom-in rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                      >
+                        <img
+                          src={image}
+                          alt={imageAlt}
+                          loading="lazy"
+                          className="aspect-[4/3] w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none"
+                        />
+                      </button>
+                    </DialogTrigger>
+                    <figcaption className="mt-1 truncate text-center text-[10px] font-semibold text-white/70 sm:text-xs">
+                      {caption}
+                    </figcaption>
+                  </figure>
+
+                  <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto border-white/15 bg-black p-4 pt-12 text-white sm:p-6 sm:pt-12">
+                    <DialogHeader className="pr-10 text-left">
+                      <DialogTitle className="text-white">{caption}</DialogTitle>
+                      <DialogDescription className="text-white/70">
+                        Ceramic coating project photo
+                      </DialogDescription>
+                    </DialogHeader>
+                    <img
+                      src={image}
+                      alt={imageAlt}
+                      className="mx-auto max-h-[calc(100dvh-10rem)] max-w-full object-contain"
+                    />
+                  </DialogContent>
+                </Dialog>
+              );
+            })}
           </div>
         </section>
       </div>
