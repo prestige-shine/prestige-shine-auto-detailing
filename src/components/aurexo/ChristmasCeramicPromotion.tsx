@@ -1,12 +1,31 @@
-import { ArrowRight, Calendar, Clock3, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  Clock3,
+  ExternalLink,
+  ShieldCheck,
+  Star,
+} from "lucide-react";
 import { useLeadDialog } from "@/contexts/LeadDialogContext";
 import { Reveal } from "@/components/aurexo/Reveal";
+import { vehicles } from "@/lib/aurexo-data";
 import { CERAMIC_PACKAGE_OPTIONS } from "@/lib/quote-presets";
 import {
   CHRISTMAS_CERAMIC_PROMOTION,
   type ChristmasCeramicPromotionQuoteContext,
 } from "@/lib/christmas-ceramic-promotion";
-import { formatPrice } from "@/lib/pricing";
+import { formatPrice, getCeramicPackageStartingPrice } from "@/lib/pricing";
+
+const CERAMIC_PROJECT_IDS = new Set([
+  "audi-q5-ceramic-coating",
+  "toyota-rav4-ceramic-coating",
+  "corvette-c8-ceramic-coating",
+]);
+const CERAMIC_PROJECTS = vehicles.filter((vehicle) =>
+  CERAMIC_PROJECT_IDS.has(vehicle.id),
+);
+const GOOGLE_REVIEWS_URL =
+  "https://www.google.com/maps/search/?api=1&query=Prestige%20Shine%20Auto%20Detailing%20Miramichi&query_place_id=ChIJYeXTLRf1oUwREAfbF-oZjrE";
 
 export function ChristmasCeramicPromotion() {
   const { open } = useLeadDialog();
@@ -49,23 +68,29 @@ export function ChristmasCeramicPromotion() {
           <Reveal delay={0.05} className="text-center motion-reduce:!transform-none">
             <p className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
               <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand" />
-              Special introductory pricing
+              Limited-Time Christmas Offer.
             </p>
             <h2 className="mt-3 text-2xl font-extrabold tracking-tight">
               Christmas Ceramic Coating Promotion
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-white/70">
-              Premium protection packages with limited introductory starting prices.
+              Premium protection packages at limited-time promotional prices.
             </p>
           </Reveal>
 
           <div className="mt-5 space-y-3">
-            {CERAMIC_PACKAGE_OPTIONS.map((packageOption, index) => (
-              <Reveal
-                key={packageOption.key}
-                delay={index * 0.05}
-                className="motion-reduce:!transform-none"
-              >
+            {CERAMIC_PACKAGE_OPTIONS.map((packageOption, index) => {
+              const regularPrice = getCeramicPackageStartingPrice(packageOption.key);
+              const promotionalPrice =
+                CHRISTMAS_CERAMIC_PROMOTION.startingPrices[packageOption.key];
+              const savings = regularPrice - promotionalPrice;
+
+              return (
+                <Reveal
+                  key={packageOption.key}
+                  delay={index * 0.05}
+                  className="motion-reduce:!transform-none"
+                >
                 <article className="grid min-w-0 grid-cols-[68px_minmax(0,1fr)] gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 shadow-lg shadow-black/20">
                   <img
                     src={CHRISTMAS_CERAMIC_PROMOTION.images[packageOption.key]}
@@ -82,17 +107,29 @@ export function ChristmasCeramicPromotion() {
                         {packageOption.label}
                       </h3>
                       <span className="rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/80">
-                        {packageOption.flagship ? "Flagship · Intro offer" : "Intro offer"}
+                        {packageOption.flagship
+                          ? "Flagship · Christmas offer"
+                          : "Christmas offer"}
                       </span>
                     </div>
 
-                    <p className="mt-1 text-[11px] font-semibold text-white/65">
-                      Starting at{" "}
-                      <span className="text-sm font-extrabold text-white">
-                        {formatPrice(CHRISTMAS_CERAMIC_PROMOTION.startingPrices[packageOption.key])}{" "}
-                        CAD
+                    <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <p className="text-[10px] font-semibold text-white/55">
+                        Regular{" "}
+                        <span className="line-through">
+                          {formatPrice(regularPrice)} CAD
+                        </span>
+                      </p>
+                      <p className="text-[11px] font-semibold text-white/65">
+                        Now{" "}
+                        <span className="text-sm font-extrabold text-white">
+                          {formatPrice(promotionalPrice)} CAD
+                        </span>
+                      </p>
+                      <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-white">
+                        Save {formatPrice(savings)} CAD
                       </span>
-                    </p>
+                    </div>
                     <p className="mt-1 text-xs font-semibold leading-snug text-white">
                       {packageOption.product}
                     </p>
@@ -112,7 +149,8 @@ export function ChristmasCeramicPromotion() {
                   </div>
                 </article>
               </Reveal>
-            ))}
+              );
+            })}
           </div>
 
           <Reveal
@@ -157,7 +195,7 @@ export function ChristmasCeramicPromotion() {
             <Reveal className="motion-reduce:!transform-none">
               <p className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
                 <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand" />
-                Special introductory pricing
+                Limited-Time Christmas Offer.
               </p>
               <h2
                 id="christmas-ceramic-promotion-heading"
@@ -166,8 +204,8 @@ export function ChristmasCeramicPromotion() {
                 Christmas Ceramic Coating Promotion
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
-                Choose from three professional ceramic coating packages with limited introductory
-                starting prices. Request a quote to confirm pricing for your vehicle.
+                Choose from three professional ceramic coating packages at limited-time
+                promotional prices. Request a quote to confirm pricing for your vehicle.
               </p>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -225,12 +263,18 @@ export function ChristmasCeramicPromotion() {
           </div>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:mx-auto lg:mt-8 lg:max-w-5xl lg:grid-cols-3">
-            {CERAMIC_PACKAGE_OPTIONS.map((packageOption, index) => (
-              <Reveal
-                key={packageOption.key}
-                delay={index * 0.05}
-                className="motion-reduce:!transform-none"
-              >
+            {CERAMIC_PACKAGE_OPTIONS.map((packageOption, index) => {
+              const regularPrice = getCeramicPackageStartingPrice(packageOption.key);
+              const promotionalPrice =
+                CHRISTMAS_CERAMIC_PROMOTION.startingPrices[packageOption.key];
+              const savings = regularPrice - promotionalPrice;
+
+              return (
+                <Reveal
+                  key={packageOption.key}
+                  delay={index * 0.05}
+                  className="motion-reduce:!transform-none"
+                >
                 <article className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl shadow-black/20 lg:h-full">
                   <div className="p-5 pb-4 lg:p-4 lg:pb-3">
                     <div className="flex items-start justify-between gap-3">
@@ -244,13 +288,20 @@ export function ChristmasCeramicPromotion() {
                       </div>
                       <div className="shrink-0 rounded-xl border border-brand/40 bg-brand/10 px-3 py-2 text-right lg:px-2 lg:py-1.5">
                         <p className="text-[10px] font-bold uppercase tracking-wide text-white/60">
-                          Introductory starting price
+                          Christmas offer
+                        </p>
+                        <p className="text-[10px] font-semibold text-white/60">
+                          Regular{" "}
+                          <span className="line-through">
+                            {formatPrice(regularPrice)} CAD
+                          </span>
                         </p>
                         <p className="mt-0.5 text-lg font-extrabold text-white">
-                          {formatPrice(
-                            CHRISTMAS_CERAMIC_PROMOTION.startingPrices[packageOption.key],
-                          )}{" "}
+                          {formatPrice(promotionalPrice)}{" "}
                           CAD
+                        </p>
+                        <p className="text-[10px] font-bold text-white/80">
+                          Save {formatPrice(savings)} CAD
                         </p>
                       </div>
                     </div>
@@ -284,9 +335,71 @@ export function ChristmasCeramicPromotion() {
                   </div>
                 </article>
               </Reveal>
-            ))}
+              );
+            })}
           </div>
         </div>
+
+        <section
+          aria-labelledby="ceramic-trust-heading"
+          className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:mt-10 sm:p-6"
+        >
+          <h3
+            id="ceramic-trust-heading"
+            className="text-center text-lg font-extrabold text-white sm:text-xl"
+          >
+            Trusted Ceramic Coating Care
+          </h3>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-3 text-center text-sm font-bold text-white">
+              <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-brand" />
+              Gtechniq Accredited installer
+            </div>
+            <div className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-3 text-center text-sm font-bold text-white">
+              <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-brand" />
+              System X Certified installer
+            </div>
+            <a
+              href={GOOGLE_REVIEWS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-3 text-center text-sm font-bold text-white transition hover:border-brand/50"
+            >
+              <span className="flex gap-0.5 text-brand" aria-label="5 stars">
+                {Array.from({ length: 5 }, (_, index) => (
+                  <Star
+                    key={index}
+                    aria-hidden="true"
+                    className="h-4 w-4 fill-current"
+                  />
+                ))}
+              </span>
+              120+ 5-star Google reviews
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-white/65">
+                Read reviews <ExternalLink aria-hidden="true" className="h-3 w-3" />
+              </span>
+            </a>
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
+            {CERAMIC_PROJECTS.map((project) => (
+              <figure key={project.id} className="min-w-0 overflow-hidden rounded-xl">
+                <img
+                  src={project.gallery?.[0] ?? project.img}
+                  alt={`${project.title} completed project photograph`}
+                  loading="lazy"
+                  className="aspect-[4/3] w-full object-cover"
+                />
+                <figcaption className="mt-1 truncate text-center text-[10px] font-semibold text-white/70 sm:text-xs">
+                  {project.title
+                    .replace(": Ceramic Coating", "")
+                    .replace("Chevrolet ", "")}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
       </div>
     </section>
   );

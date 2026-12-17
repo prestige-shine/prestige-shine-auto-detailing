@@ -608,7 +608,7 @@ export function LeadQualificationDialog({
                     {serviceLabel(promotion.serviceKey)}
                   </p>
                   <p className="mt-1 text-sm font-semibold text-ink">
-                    Special introductory starting price:{" "}
+                    Limited-Time Christmas Offer price:{" "}
                     {formatPrice(promotion.promotionalStartingPrice)} CAD
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-muted-foreground">

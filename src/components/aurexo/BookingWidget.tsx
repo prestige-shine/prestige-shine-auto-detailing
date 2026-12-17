@@ -60,12 +60,12 @@ export function BookingWidget() {
             {BENEFITS.map(({ icon: Icon, label, desc }) => (
               <div
                 key={label}
-                className="rounded-2xl bg-white/10 p-4 text-white ring-1 ring-white/15 backdrop-blur"
+                className="rounded-2xl bg-white/10 p-3 text-white ring-1 ring-white/15 backdrop-blur sm:p-4"
               >
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-white text-[color:var(--brand-dark)]" style={{ color: BRAND_DARK }}>
                   <Icon className="h-4 w-4" />
                 </div>
-                <p className="mt-3 text-sm font-bold">{label}</p>
+                <p className="mt-3 text-xs font-bold sm:text-sm">{label}</p>
                 <p className="mt-1 text-[11px] leading-relaxed text-white/80">{desc}</p>
               </div>
             ))}

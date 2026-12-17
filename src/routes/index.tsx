@@ -268,7 +268,7 @@ function Home() {
     "Hi Prestige Shine Auto Detailing — I'd like to book a free vehicle assessment in Miramichi. Please send me available slots.";
 
   return (
-    <main className="overflow-x-hidden">
+    <main>
       {/* Hero */}
       <section className="relative min-h-[88vh] overflow-hidden bg-black">
         <img
