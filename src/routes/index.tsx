@@ -22,6 +22,14 @@ import { BookingWidget } from "@/components/aurexo/BookingWidget";
 import { WHATSAPP_NUMBER } from "@/lib/whatsapp";
 import { articles } from "@/lib/articles";
 import { CertificationCards } from "@/components/aurexo/CertificationCards";
+import { ChristmasCeramicPromotion } from "@/components/aurexo/ChristmasCeramicPromotion";
+import { CERAMIC_PACKAGE_OPTIONS } from "@/lib/quote-presets";
+import {
+  formatPrice,
+  getCeramicPackageStartingPrice,
+  getFullDetailStartingPrice,
+  PRICING_CONFIG,
+} from "@/lib/pricing";
 import heroCollage from "@/assets/hero-collage.png";
 import prestigeShineLogo from "@/assets/prestige-shine-logo.png";
 import prestigeShineSocialImage from "@/assets/prestige-shine-lgo.jpg";
@@ -104,14 +112,19 @@ const TIERS = [
   },
   {
     name: "Full Detailing",
-    desc: "Complete inside-and-out detailing priced by vehicle size — cars from $200 up to large and HD trucks from $350.",
-    price: "Cars from $200",
+    desc: () =>
+      `Complete inside-and-out detailing priced by vehicle size. ${PRICING_CONFIG.notes.startingPrices}`,
+    price: () =>
+      `From ${formatPrice(getFullDetailStartingPrice())} CAD`,
     image: baAfter3,
   },
   {
     name: "Ceramic Coating",
-    desc: "Professional Ceramic Coating Packages starting at $1,000, with final pricing depending on vehicle size, paint condition, preparation required and coating package selected — prepped, polished and coated panel by panel.",
-    price: "From $1,000",
+    desc: `${CERAMIC_PACKAGE_OPTIONS.map(
+      (option) =>
+        `${option.label} from ${formatPrice(getCeramicPackageStartingPrice(option.key))} CAD`,
+    ).join(", ")}. Prestige Elite is the flagship. Every package is a custom quote.`,
+    price: "From $1,000 CAD",
     image: audiQ5,
   },
   {
@@ -259,7 +272,7 @@ function Home() {
     "Hi Prestige Shine Auto Detailing — I'd like to book a free vehicle assessment in Miramichi. Please send me available slots.";
 
   return (
-    <main className="overflow-x-hidden">
+    <main>
       {/* Hero */}
       <section className="relative min-h-[88vh] overflow-hidden bg-black">
         <img
@@ -312,6 +325,8 @@ function Home() {
           </div>
         </div>
       </section>
+
+      <ChristmasCeramicPromotion />
 
       {/* Trust Strip */}
       <section className="border-b border-border bg-white">
@@ -403,9 +418,8 @@ function Home() {
           </p>
 
           <p className="mx-auto mt-2 max-w-2xl text-xs text-muted-foreground">
-            Prices shown are starting estimates. Final pricing is based on
-            vehicle size and condition. Excessive pet hair, staining, heavy
-            soiling, or unusually neglected vehicles may cost more.
+            {PRICING_CONFIG.notes.startingPrices} Excessive pet hair, staining,
+            heavy soiling, or unusually neglected vehicles may cost more.
           </p>
         </div>
 
@@ -424,7 +438,7 @@ function Home() {
                   <div className="absolute inset-0 bg-gradient-to-t from-ink/70 via-transparent to-transparent" />
 
                   <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-ink shadow-sm">
-                    {t.price}
+                    {typeof t.price === "function" ? t.price() : t.price}
                   </span>
                 </div>
 
@@ -432,7 +446,7 @@ function Home() {
                   <h3 className="font-bold text-ink">{t.name}</h3>
 
                   <p className="mt-2 flex-1 text-sm text-muted-foreground">
-                    {t.desc}
+                    {typeof t.desc === "function" ? t.desc() : t.desc}
                   </p>
 
                   <Link

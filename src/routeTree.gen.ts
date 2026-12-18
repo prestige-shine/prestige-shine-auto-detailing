@@ -31,6 +31,7 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as CeramicCoatingGalleryRouteImport } from './routes/ceramic-coating.gallery'
 import { Route as InventoryBodyRouteImport } from './routes/inventory.$body'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
@@ -144,6 +145,11 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CeramicCoatingGalleryRoute = CeramicCoatingGalleryRouteImport.update({
+  id: '/ceramic-coating/gallery',
+  path: '/ceramic-coating/gallery',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InventoryBodyRoute = InventoryBodyRouteImport.update({
   id: '/inventory/$body',
   path: '/inventory/$body',
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/ceramic-coating/gallery': typeof CeramicCoatingGalleryRoute
   '/inventory/$body': typeof InventoryBodyRoute
   '/listings/$id': typeof ListingsIdRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/ceramic-coating/gallery': typeof CeramicCoatingGalleryRoute
   '/inventory/$body': typeof InventoryBodyRoute
   '/listings/$id': typeof ListingsIdRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -236,6 +244,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/ceramic-coating/gallery': typeof CeramicCoatingGalleryRoute
   '/inventory/$body': typeof InventoryBodyRoute
   '/listings/$id': typeof ListingsIdRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/blog/$slug'
+    | '/ceramic-coating/gallery'
     | '/inventory/$body'
     | '/listings/$id'
     | '/.lovable/oauth/consent'
@@ -290,6 +300,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/blog/$slug'
+    | '/ceramic-coating/gallery'
     | '/inventory/$body'
     | '/listings/$id'
     | '/.lovable/oauth/consent'
@@ -317,6 +328,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/admin'
     | '/blog/$slug'
+    | '/ceramic-coating/gallery'
     | '/inventory/$body'
     | '/listings/$id'
     | '/.lovable/oauth/consent'
@@ -344,6 +356,7 @@ export interface RootRouteChildren {
   ServicesRoute: typeof ServicesRoute
   TermsRoute: typeof TermsRoute
   BlogSlugRoute: typeof BlogSlugRoute
+  CeramicCoatingGalleryRoute: typeof CeramicCoatingGalleryRoute
   InventoryBodyRoute: typeof InventoryBodyRoute
   ListingsIdRoute: typeof ListingsIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
@@ -505,6 +518,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ceramic-coating/gallery': {
+      id: '/ceramic-coating/gallery'
+      path: '/ceramic-coating/gallery'
+      fullPath: '/ceramic-coating/gallery'
+      preLoaderRoute: typeof CeramicCoatingGalleryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/inventory/$body': {
       id: '/inventory/$body'
       path: '/inventory/$body'
@@ -562,6 +582,7 @@ const rootRouteChildren: RootRouteChildren = {
   ServicesRoute: ServicesRoute,
   TermsRoute: TermsRoute,
   BlogSlugRoute: BlogSlugRoute,
+  CeramicCoatingGalleryRoute: CeramicCoatingGalleryRoute,
   InventoryBodyRoute: InventoryBodyRoute,
   ListingsIdRoute: ListingsIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,

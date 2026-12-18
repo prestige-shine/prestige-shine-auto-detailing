@@ -30,11 +30,55 @@ const stripMarkdown = (text: string) =>
 
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
+  const [launcherOverlapsProjects, setLauncherOverlapsProjects] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([{ role: "assistant", content: GREETING }]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const launcherRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const ask = useServerFn(askConcierge);
+
+  useEffect(() => {
+    let animationFrame: number | null = null;
+    const updateLauncherPosition = () => {
+      if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+      animationFrame = requestAnimationFrame(() => {
+        animationFrame = null;
+        const launcher = launcherRef.current;
+        const launcherRect = launcher?.getBoundingClientRect();
+        const overlapsProjects = Boolean(
+          !open &&
+          window.innerWidth < 640 &&
+          launcherRect &&
+          Array.from(
+            document.querySelectorAll<HTMLElement>(
+              '[aria-labelledby="ceramic-trust-heading"] figure, [data-ceramic-project-card]',
+            ),
+          ).some((figure) => {
+            const figureRect = figure.getBoundingClientRect();
+            return (
+              launcherRect.left < figureRect.right &&
+              launcherRect.right > figureRect.left &&
+              launcherRect.top < figureRect.bottom &&
+              launcherRect.bottom > figureRect.top
+            );
+          }),
+        );
+
+        setLauncherOverlapsProjects(overlapsProjects);
+      });
+    };
+
+    updateLauncherPosition();
+    window.addEventListener("scroll", updateLauncherPosition, { passive: true });
+    window.addEventListener("resize", updateLauncherPosition);
+
+    return () => {
+      if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+      window.removeEventListener("scroll", updateLauncherPosition);
+      window.removeEventListener("resize", updateLauncherPosition);
+    };
+  }, [open]);
 
   const speakAssistantResponse = (text: string) => {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
@@ -88,10 +132,13 @@ export function ChatWidget() {
   return (
     <>
       <button
+        ref={launcherRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Minimize concierge chat" : "Open Prestige Shine concierge chat"}
-        className="fixed bottom-5 right-5 z-[100] grid h-12 w-12 place-items-center rounded-full bg-brand text-white shadow-lg shadow-brand/40 ring-2 ring-white/40 transition hover:scale-105"
+        className={`fixed bottom-5 right-5 z-[100] grid h-12 w-12 place-items-center rounded-full bg-brand text-white shadow-lg shadow-brand/40 ring-2 ring-white/40 transition hover:scale-105 ${
+          launcherOverlapsProjects ? "invisible pointer-events-none" : ""
+        }`}
       >
         {open ? <Minus className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
       </button>
