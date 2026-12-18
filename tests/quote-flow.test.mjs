@@ -7,6 +7,9 @@ import {
 } from "../src/lib/quote-presets.ts";
 import {
   calculateEstimate,
+  getFullDetailPriceRows,
+  getFullDetailPriceSummary,
+  getFullDetailStartingPrices,
   getCeramicPackageStartingPrice,
   serviceLabel,
 } from "../src/lib/pricing.ts";
@@ -83,6 +86,128 @@ test("ceramic package starting prices remain custom quotes", () => {
     assert.equal(estimate.high, 0);
     assert.equal(estimate.serviceLabel, option.label);
   });
+});
+
+test("Full Detail prices switch at midnight in America/Moncton only", () => {
+  const immediatelyBefore = new Date("2027-01-01T03:59:59.999Z");
+  const effectiveInstant = new Date("2027-01-01T04:00:00.000Z");
+  const beforeRows = getFullDetailPriceRows(immediatelyBefore);
+  const afterRows = getFullDetailPriceRows(effectiveInstant);
+
+  assert.equal(beforeRows.length, 8);
+  assert.deepEqual(
+    beforeRows.map(({ price }) => price),
+    [200, 225, 275, 300, 350, 300, 300, 350],
+  );
+  assert.deepEqual(
+    afterRows.map(({ price }) => price),
+    [200, 225, 250, 300, 350, 250, 300, 350],
+  );
+
+  assert.equal(
+    getFullDetailStartingPrices(immediatelyBefore)["midsize-suv"],
+    275,
+  );
+  assert.equal(
+    getFullDetailStartingPrices(effectiveInstant)["midsize-suv"],
+    250,
+  );
+  assert.match(
+    getFullDetailPriceSummary(immediatelyBefore),
+    /Regular \/ Mid-Size SUVs from \$275 CAD/,
+  );
+  assert.match(
+    getFullDetailPriceSummary(effectiveInstant),
+    /Regular \/ Mid-Size SUVs from \$250 CAD/,
+  );
+  assert.match(
+    getFullDetailPriceSummary(effectiveInstant),
+    /Small \/ Mid-Size Pickup Trucks from \$250 CAD/,
+  );
+
+  assert.equal(
+    calculateEstimate(
+      {
+        vehicleSize: "small-mid-pickup",
+        services: ["full"],
+        conditions: [],
+      },
+      immediatelyBefore,
+    ).low,
+    300,
+  );
+  assert.equal(
+    calculateEstimate(
+      {
+        vehicleSize: "small-mid-pickup",
+        services: ["full"],
+        conditions: [],
+      },
+      effectiveInstant,
+    ).low,
+    250,
+  );
+  assert.equal(
+    calculateEstimate(
+      {
+        vehicleSize: "full-size-pickup",
+        services: ["full"],
+        conditions: [],
+      },
+      effectiveInstant,
+    ).low,
+    300,
+  );
+
+  for (const service of ["interior", "exterior", "maintenance"]) {
+    assert.equal(
+      calculateEstimate(
+        {
+          vehicleSize: "midsize-suv",
+          services: [service],
+          conditions: [],
+        },
+        immediatelyBefore,
+      ).low,
+      275,
+    );
+    assert.equal(
+      calculateEstimate(
+        {
+          vehicleSize: "midsize-suv",
+          services: [service],
+          conditions: [],
+        },
+        effectiveInstant,
+      ).low,
+      275,
+    );
+  }
+
+  for (const date of [immediatelyBefore, effectiveInstant]) {
+    assert.equal(
+      calculateEstimate(
+        {
+          vehicleSize: "midsize-suv",
+          services: ["combo"],
+          conditions: [],
+        },
+        date,
+      ).low,
+      550,
+    );
+    assert.equal(
+      calculateEstimate(
+        {
+          vehicleSize: "midsize-suv",
+          services: ["paint-enhancement"],
+          conditions: [],
+        },
+        date,
+      ).low,
+      300,
+    );
+  }
 });
 
 test("legacy ceramic quote keys remain supported but are not package options", () => {

@@ -6,32 +6,21 @@ import {
   ShieldCheck,
   Star,
 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { useLeadDialog } from "@/contexts/LeadDialogContext";
 import { Reveal } from "@/components/aurexo/Reveal";
-import { vehicles } from "@/lib/aurexo-data";
+import {
+  CERAMIC_HOMEPAGE_PROJECTS,
+  CeramicProjectPhotoDialog,
+  getResponsiveProjectImage,
+} from "@/components/aurexo/CeramicProjectGallery";
 import { CERAMIC_PACKAGE_OPTIONS } from "@/lib/quote-presets";
 import {
   CHRISTMAS_CERAMIC_PROMOTION,
   type ChristmasCeramicPromotionQuoteContext,
 } from "@/lib/christmas-ceramic-promotion";
 import { formatPrice, getCeramicPackageStartingPrice } from "@/lib/pricing";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 
-const CERAMIC_PROJECT_IDS = new Set([
-  "audi-q5-ceramic-coating",
-  "toyota-rav4-ceramic-coating",
-  "corvette-c8-ceramic-coating",
-]);
-const CERAMIC_PROJECTS = vehicles.filter((vehicle) =>
-  CERAMIC_PROJECT_IDS.has(vehicle.id),
-);
 const GOOGLE_REVIEWS_URL =
   "https://www.google.com/maps/search/?api=1&query=Prestige%20Shine%20Auto%20Detailing%20Miramichi&query_place_id=ChIJYeXTLRf1oUwREAfbF-oZjrE";
 
@@ -92,6 +81,10 @@ export function ChristmasCeramicPromotion() {
               const promotionalPrice =
                 CHRISTMAS_CERAMIC_PROMOTION.startingPrices[packageOption.key];
               const savings = regularPrice - promotionalPrice;
+              const sellingPoints =
+                packageOption.key === "ceramic-prestige-premium"
+                  ? "6-Year Warranty · CARFAX Eligible"
+                  : packageOption.protection;
 
               return (
                 <Reveal
@@ -142,14 +135,13 @@ export function ChristmasCeramicPromotion() {
                       {packageOption.product}
                     </p>
                     <p className="mt-1 text-[11px] leading-snug text-white/70">
-                      {packageOption.protection}
-                      {packageOption.registration ? ` · ${packageOption.registration}` : ""}
+                      {sellingPoints}
                     </p>
 
                     <button
                       type="button"
                       onClick={() => requestPackageQuote(packageOption.key)}
-                      className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-2 py-2 text-xs font-bold text-white transition hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-2 py-2 text-xs font-bold text-white transition hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
                     >
                       Request a Quote
                       <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -270,18 +262,22 @@ export function ChristmasCeramicPromotion() {
             </Reveal>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:mx-auto lg:mt-8 lg:max-w-5xl lg:grid-cols-3">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:mx-auto lg:mt-8 lg:max-w-6xl lg:grid-cols-3 lg:items-stretch">
             {CERAMIC_PACKAGE_OPTIONS.map((packageOption, index) => {
               const regularPrice = getCeramicPackageStartingPrice(packageOption.key);
               const promotionalPrice =
                 CHRISTMAS_CERAMIC_PROMOTION.startingPrices[packageOption.key];
               const savings = regularPrice - promotionalPrice;
+              const sellingPoints =
+                packageOption.key === "ceramic-prestige-premium"
+                  ? "6-Year Warranty · CARFAX Eligible"
+                  : packageOption.protection;
 
               return (
                 <Reveal
                   key={packageOption.key}
                   delay={index * 0.05}
-                  className="motion-reduce:!transform-none"
+                  className="motion-reduce:!transform-none lg:flex lg:h-full lg:flex-col"
                 >
                 <article className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl shadow-black/20 lg:h-full">
                   <div className="p-5 pb-4 lg:p-4 lg:pb-3">
@@ -328,18 +324,17 @@ export function ChristmasCeramicPromotion() {
 
                   <div className="flex flex-1 flex-col p-5 lg:p-4">
                     <p className="font-bold text-white">{packageOption.product}</p>
-                    <p className="mt-2 text-sm text-white/75">{packageOption.protection}</p>
-                    {packageOption.registration && (
-                      <p className="mt-1 text-sm text-white/75">{packageOption.registration}</p>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => requestPackageQuote(packageOption.key)}
-                      className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-ink lg:mt-4"
-                    >
-                      Request a Quote
-                      <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                    </button>
+                    <p className="mt-2 text-sm text-white/75">{sellingPoints}</p>
+                    <div className="mt-6 lg:mt-auto lg:pt-3">
+                      <button
+                        type="button"
+                        onClick={() => requestPackageQuote(packageOption.key)}
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                      >
+                        Request a Quote
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </article>
               </Reveal>
@@ -391,51 +386,49 @@ export function ChristmasCeramicPromotion() {
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
-            {CERAMIC_PROJECTS.map((project) => {
-              const image = project.gallery?.[0] ?? project.img;
-              const caption = project.title
-                .replace(": Ceramic Coating", "")
-                .replace("Chevrolet ", "");
-              const imageAlt = `${project.title} completed project photograph`;
+            {CERAMIC_HOMEPAGE_PROJECTS.map((project) => {
+              const photo = project.photos[0];
+              const imageSrc = getResponsiveProjectImage(
+                photo.sourceFilename,
+                800,
+              );
 
               return (
-                <Dialog key={project.id}>
-                  <figure className="min-w-0 overflow-hidden rounded-xl">
-                    <DialogTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={`View larger photo: ${caption}`}
-                        className="group block w-full cursor-zoom-in rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-                      >
-                        <img
-                          src={image}
-                          alt={imageAlt}
-                          loading="lazy"
-                          className="aspect-[4/3] w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none"
-                        />
-                      </button>
-                    </DialogTrigger>
-                    <figcaption className="mt-1 truncate text-center text-[10px] font-semibold text-white/70 sm:text-xs">
-                      {caption}
-                    </figcaption>
-                  </figure>
+                <figure key={project.id} className="min-w-0 overflow-hidden rounded-xl">
+                  <CeramicProjectPhotoDialog project={project}>
+                    <button
+                      type="button"
+                      aria-label={`View larger photo: ${project.title}`}
+                      className="group block w-full cursor-zoom-in rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                    >
+                      <img
+                        src={imageSrc}
+                        srcSet={`${imageSrc} 800w, ${getResponsiveProjectImage(photo.sourceFilename, 1800)} 1800w`}
+                        sizes="(min-width: 640px) 33vw, 33vw"
+                        alt={photo.alt}
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-[4/3] w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none"
+                      />
+                    </button>
+                  </CeramicProjectPhotoDialog>
 
-                  <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto border-white/15 bg-black p-4 pt-12 text-white sm:p-6 sm:pt-12">
-                    <DialogHeader className="pr-10 text-left">
-                      <DialogTitle className="text-white">{caption}</DialogTitle>
-                      <DialogDescription className="text-white/70">
-                        Ceramic coating project photo
-                      </DialogDescription>
-                    </DialogHeader>
-                    <img
-                      src={image}
-                      alt={imageAlt}
-                      className="mx-auto max-h-[calc(100dvh-10rem)] max-w-full object-contain"
-                    />
-                  </DialogContent>
-                </Dialog>
+                  <figcaption className="mt-1 truncate text-center text-[10px] font-semibold text-white/70 sm:text-xs lg:mt-2">
+                    {project.title}
+                  </figcaption>
+                </figure>
               );
             })}
+          </div>
+
+          <div className="mt-5 flex justify-center">
+            <Link
+              to="/ceramic-coating/gallery"
+              className="inline-flex min-h-11 w-auto items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-ink motion-reduce:transition-none"
+            >
+              View Full Gallery
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
           </div>
         </section>
       </div>

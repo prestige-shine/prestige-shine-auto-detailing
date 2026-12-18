@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/aurexo/PageHeader";
 import { Reveal } from "@/components/aurexo/Reveal";
+import { CeramicProjectPreview } from "@/components/aurexo/CeramicProjectGallery";
+import { FullDetailPriceList } from "@/components/aurexo/FullDetailPriceList";
 import { CertificationCards } from "@/components/aurexo/CertificationCards";
 import baAfter1 from "@/assets/ba-after-1.jpg";
 import baAfter3 from "@/assets/ba-after-3.jpg";
@@ -45,6 +47,7 @@ import {
 import {
   formatPrice,
   getCeramicPackageStartingPrice,
+  PRICING_CONFIG,
 } from "@/lib/pricing";
 
 type IncludedTreatment = {
@@ -152,8 +155,14 @@ const tiers = [
     id: "packages",
     icon: Layers,
     name: "Full Detailing",
-    pricing:
-      "Cars from $200; compact SUVs from $225; mid-size SUVs from $275; large / 3-row SUVs from $300; XL SUVs from $350; pickup trucks from $300; large / HD trucks from $350.",
+    pricing: () => (
+      <>
+        <FullDetailPriceList />
+        <p className="mt-3 text-xs font-normal leading-relaxed text-muted-foreground">
+          {PRICING_CONFIG.notes.startingPrices}
+        </p>
+      </>
+    ),
     duration: "Est. 4 hours – 1 day",
     idealFor: "Owners who want one complete inside-and-out transformation",
     image: baAfter3,
@@ -660,9 +669,11 @@ function Services() {
                   {service.duration}
                 </p>
 
-                <p className="mt-3 break-words text-sm font-semibold text-ink">
-                  {service.pricing}
-                </p>
+                <div className="mt-3 break-words text-sm font-semibold text-ink">
+                  {typeof service.pricing === "function"
+                    ? service.pricing()
+                    : service.pricing}
+                </div>
 
                 <p className="mt-4 text-sm leading-relaxed text-muted-foreground md:hidden">
                   {service.blurb}
@@ -750,6 +761,8 @@ function Services() {
           })}
         </div>
       </section>
+
+      {tier.id === "ceramic" && <CeramicProjectPreview compact />}
 
       {/* Ceramic coating certifications */}
       <section className="mx-auto max-w-6xl px-4 pb-12">

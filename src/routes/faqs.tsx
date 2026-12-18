@@ -3,8 +3,14 @@ import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
 import { PageHeader } from "@/components/aurexo/PageHeader";
 import { Reveal } from "@/components/aurexo/Reveal";
+import {
+  getFullDetailPriceSummary,
+  PRICING_CONFIG,
+} from "@/lib/pricing";
 
-const groups = [
+type FaqItem = [question: string, answer: string | (() => string)];
+
+const groups: { title: string; items: FaqItem[] }[] = [
   {
     title: "Ceramic Coating",
     items: [
@@ -93,7 +99,8 @@ const groups = [
       ],
       [
         "Are prices fixed or are there surprises?",
-        "All pricing is confirmed before work begins. If additional issues are discovered during check-in, such as more severe paint damage than initially expected, Kevin will document the condition with photos and explain any additional work and associated cost before proceeding. No additional work will be carried out without your approval. Full Detail starts at $200 for cars, with pricing varying by vehicle size: $225 for compact SUVs, $275 for mid-size SUVs, $300 for large/3-row SUVs, $350 for XL SUVs, $300 for pickup trucks, and $350 for large/HD trucks. Full Detail + Paint Enhancement starts at $450 for cars and can range up to $700 for XL SUVs and HD trucks. Paint enhancement starts at $300, two-step correction at $600, and advanced multi-stage correction at $900. Ceramic coating packages start at $1,000 CAD for Prestige Protection, $1,200 CAD for Prestige Premium, and $1,450 CAD for flagship Prestige Elite. These are starting prices; each coating package is a custom quote. Excessive pet hair, staining, heavy soiling, or unusually neglected vehicles may require additional charges. Kevin will confirm the final price before work begins.",
+        () =>
+          `All pricing is confirmed before work begins. If additional issues are discovered during check-in, such as more severe paint damage than initially expected, Kevin will document the condition with photos and explain any additional work and associated cost before proceeding. No additional work will be carried out without your approval. Full Detail starting prices are ${getFullDetailPriceSummary()}. ${PRICING_CONFIG.notes.startingPrices} Full Detail + Paint Enhancement starts at $450 for cars and can range up to $700 for XL SUVs and HD trucks. Paint enhancement starts at $300, two-step correction at $600, and advanced multi-stage correction at $900. Ceramic coating packages start at $1,000 CAD for Prestige Protection, $1,200 CAD for Prestige Premium, and $1,450 CAD for flagship Prestige Elite. These are starting prices; each coating package is a custom quote. Excessive pet hair, staining, heavy soiling, or unusually neglected vehicles may require additional charges. Kevin will confirm the final price before work begins.`,
       ],
       [
         "What is your cancellation policy?",
@@ -147,7 +154,8 @@ export const Route = createFileRoute("/faqs")({
               name: question,
               acceptedAnswer: {
                 "@type": "Answer",
-                text: answer,
+                text:
+                  typeof answer === "function" ? answer() : answer,
               },
             })),
           ),
@@ -175,7 +183,11 @@ function Faqs() {
 
               <div className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
                 {g.items.map(([q, a]) => (
-                  <FaqRow key={q} q={q} a={a} />
+                  <FaqRow
+                    key={q}
+                    q={q}
+                    a={typeof a === "function" ? a() : a}
+                  />
                 ))}
               </div>
             </div>

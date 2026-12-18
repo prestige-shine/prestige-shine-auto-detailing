@@ -60,3 +60,20 @@ Prestige Shine Auto Detailing
 Miramichi, New Brunswick, Canada
 
 The website and its business policies should be kept aligned with information approved by the business owner.
+
+## Full Detail pricing schedule
+
+The following Canadian-dollar starting prices apply to combined Full Detail (interior and exterior) beginning January 1, 2027, in the `America/Moncton` timezone:
+
+| Vehicle category | Starting price |
+| --- | ---: |
+| Cars | $200 CAD |
+| Small SUVs / Crossovers | $225 CAD |
+| Regular / Mid-Size SUVs | $250 CAD |
+| Large / 3-Row SUVs | $300 CAD |
+| XL SUVs | $350 CAD |
+| Small / Mid-Size Pickup Trucks | $250 CAD |
+| Full-Size Pickup Trucks | $300 CAD |
+| Heavy-Duty Trucks | $350 CAD |
+
+These are starting prices; final quotations depend on vehicle size and condition. Interior Only, Exterior Only, Maintenance Detail, paint enhancement, ceramic coating and promotional package prices are not included in this schedule.

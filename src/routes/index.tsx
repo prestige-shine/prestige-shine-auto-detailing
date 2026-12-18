@@ -27,6 +27,8 @@ import { CERAMIC_PACKAGE_OPTIONS } from "@/lib/quote-presets";
 import {
   formatPrice,
   getCeramicPackageStartingPrice,
+  getFullDetailStartingPrice,
+  PRICING_CONFIG,
 } from "@/lib/pricing";
 import heroCollage from "@/assets/hero-collage.png";
 import prestigeShineLogo from "@/assets/prestige-shine-logo.png";
@@ -110,8 +112,10 @@ const TIERS = [
   },
   {
     name: "Full Detailing",
-    desc: "Complete inside-and-out detailing priced by vehicle size — cars from $200 up to large and HD trucks from $350.",
-    price: "Cars from $200",
+    desc: () =>
+      `Complete inside-and-out detailing priced by vehicle size. ${PRICING_CONFIG.notes.startingPrices}`,
+    price: () =>
+      `From ${formatPrice(getFullDetailStartingPrice())} CAD`,
     image: baAfter3,
   },
   {
@@ -414,9 +418,8 @@ function Home() {
           </p>
 
           <p className="mx-auto mt-2 max-w-2xl text-xs text-muted-foreground">
-            Prices shown are starting estimates. Final pricing is based on
-            vehicle size and condition. Excessive pet hair, staining, heavy
-            soiling, or unusually neglected vehicles may cost more.
+            {PRICING_CONFIG.notes.startingPrices} Excessive pet hair, staining,
+            heavy soiling, or unusually neglected vehicles may cost more.
           </p>
         </div>
 
@@ -435,7 +438,7 @@ function Home() {
                   <div className="absolute inset-0 bg-gradient-to-t from-ink/70 via-transparent to-transparent" />
 
                   <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-ink shadow-sm">
-                    {t.price}
+                    {typeof t.price === "function" ? t.price() : t.price}
                   </span>
                 </div>
 
@@ -443,7 +446,7 @@ function Home() {
                   <h3 className="font-bold text-ink">{t.name}</h3>
 
                   <p className="mt-2 flex-1 text-sm text-muted-foreground">
-                    {t.desc}
+                    {typeof t.desc === "function" ? t.desc() : t.desc}
                   </p>
 
                   <Link

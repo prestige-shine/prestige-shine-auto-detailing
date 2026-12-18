@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Share2,
@@ -6,15 +6,15 @@ import {
   Check,
   Star,
   ChevronRight,
-  ChevronLeft,
   Wrench,
   Car,
-  X,
 } from "lucide-react";
 import type { Vehicle } from "@/lib/aurexo-data";
 import { vehicles as allVehicles, serviceLabel } from "@/lib/aurexo-data";
 import { VehicleCard } from "./VehicleCard";
 import { Reveal } from "./Reveal";
+import { Dialog } from "@/components/ui/dialog";
+import { ProjectImageViewerContent } from "./ProjectImageViewer";
 import { buildWhatsAppHref, STUDIO_PHONE, STUDIO_TEL } from "@/lib/whatsapp";
 
 // Before-gallery images
@@ -262,7 +262,7 @@ export function VehicleDetail({ vehicle }: { vehicle: Vehicle }) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [lightboxType, setLightboxType] =
     useState<GalleryType>("finished");
-  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const lastLightboxTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const gallery = vehicle.gallery ?? [];
   const beforeGallery = BEFORE_GALLERIES[vehicle.id] ?? [];
@@ -311,55 +311,12 @@ export function VehicleDetail({ vehicle }: { vehicle: Vehicle }) {
 
   const openLightbox = (
     index: number,
-    type: GalleryType = "finished",
+    type: GalleryType,
+    trigger: HTMLButtonElement,
   ) => {
+    lastLightboxTriggerRef.current = trigger;
     setLightboxType(type);
     setLightboxIndex(index);
-    document.body.style.overflow = "hidden";
-  };
-
-  const closeLightbox = () => {
-    setLightboxIndex(null);
-    setTouchStartX(null);
-    document.body.style.overflow = "";
-  };
-
-  const showPrevious = () => {
-    if (lightboxIndex === null || activeGallery.length === 0) return;
-
-    setLightboxIndex(
-      (lightboxIndex - 1 + activeGallery.length) %
-        activeGallery.length,
-    );
-  };
-
-  const showNext = () => {
-    if (lightboxIndex === null || activeGallery.length === 0) return;
-
-    setLightboxIndex(
-      (lightboxIndex + 1) % activeGallery.length,
-    );
-  };
-
-  const handleTouchStart = (event: React.TouchEvent) => {
-    setTouchStartX(event.touches[0].clientX);
-  };
-
-  const handleTouchEnd = (event: React.TouchEvent) => {
-    if (touchStartX === null) return;
-
-    const touchEndX = event.changedTouches[0].clientX;
-    const distance = touchStartX - touchEndX;
-
-    if (Math.abs(distance) > 50) {
-      if (distance > 0) {
-        showNext();
-      } else {
-        showPrevious();
-      }
-    }
-
-    setTouchStartX(null);
   };
 
   return (
@@ -462,7 +419,9 @@ export function VehicleDetail({ vehicle }: { vehicle: Vehicle }) {
                     <button
                       key={`${vehicle.id}-before-${index}`}
                       type="button"
-                      onClick={() => openLightbox(index, "before")}
+                      onClick={(event) =>
+                        openLightbox(index, "before", event.currentTarget)
+                      }
                       className="group relative overflow-hidden rounded-xl border border-border bg-white text-left focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2"
                       aria-label={`View ${vehicle.title} before photo ${index + 1}`}
                     >
@@ -516,7 +475,9 @@ export function VehicleDetail({ vehicle }: { vehicle: Vehicle }) {
                     <button
                       key={`${vehicle.id}-gallery-${index}`}
                       type="button"
-                      onClick={() => openLightbox(index, "finished")}
+                      onClick={(event) =>
+                        openLightbox(index, "finished", event.currentTarget)
+                      }
                       className="group relative overflow-hidden rounded-xl border border-border bg-white text-left focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2"
                       aria-label={`View ${vehicle.title} finished result photo ${index + 1}`}
                     >
@@ -688,111 +649,33 @@ export function VehicleDetail({ vehicle }: { vehicle: Vehicle }) {
         </div>
       </section>
 
-      {/* Gallery lightbox */}
-      {lightboxIndex !== null && activeGallery.length > 0 && (
-        <div
-          className="fixed inset-0 z-[100] flex flex-col bg-black/95"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${vehicle.title} project photos`}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
-          {/* Top controls */}
-          <div className="flex items-center justify-between px-4 py-4 sm:px-6">
-            <div>
-              <p className="text-sm font-medium text-white/80">
-                {vehicle.title}
-              </p>
-
-              <p className="mt-0.5 text-xs font-medium text-white/50">
-                {lightboxType === "before"
-                  ? "Before"
-                  : "Finished result"}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={closeLightbox}
-              className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
-              aria-label="Close gallery"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          {/* Main viewer */}
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-16">
-            <img
-              src={activeGallery[lightboxIndex]}
-              alt={`${vehicle.title} — ${
-                lightboxType === "before"
-                  ? "before"
-                  : "finished result"
-              } ${lightboxIndex + 1}`}
-              className="max-h-[75vh] max-w-[92vw] select-none object-contain sm:max-h-[78vh]"
-              draggable={false}
-            />
-
-            {activeGallery.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={showPrevious}
-                  className="absolute left-2 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 sm:left-5"
-                  aria-label="Previous photo"
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={showNext}
-                  className="absolute right-2 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 sm:right-5"
-                  aria-label="Next photo"
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </button>
-              </>
-            )}
-          </div>
-
-          {/* Counter */}
-          <div className="pb-3 text-center text-xs font-medium text-white/70">
-            {lightboxIndex + 1} / {activeGallery.length}
-          </div>
-
-          {/* Thumbnail strip */}
-          <div className="overflow-x-auto px-4 pb-5">
-            <div className="mx-auto flex w-max gap-2">
-              {activeGallery.map((image, index) => (
-                <button
-                  key={`lightbox-thumb-${lightboxType}-${index}`}
-                  type="button"
-                  onClick={() => setLightboxIndex(index)}
-                  className={`overflow-hidden rounded-lg border-2 transition ${
-                    index === lightboxIndex
-                      ? "border-white"
-                      : "border-transparent opacity-60 hover:opacity-100"
-                  }`}
-                  aria-label={`View ${
-                    lightboxType === "before"
-                      ? "before"
-                      : "finished result"
-                  } photo ${index + 1}`}
-                >
-                  <img
-                    src={image}
-                    alt=""
-                    className="h-14 w-20 object-cover sm:h-16 sm:w-24"
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog
+        open={lightboxIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setLightboxIndex(null);
+        }}
+      >
+        {activeGallery.length > 0 && (
+          <ProjectImageViewerContent
+            title={vehicle.title}
+            description={
+              lightboxType === "before" ? "Before" : "Finished result"
+            }
+            images={activeGallery.map((image, index) => ({
+              src: image,
+              alt: `${vehicle.title} — ${
+                lightboxType === "before" ? "before" : "finished result"
+              } ${index + 1}`,
+            }))}
+            activeIndex={lightboxIndex ?? 0}
+            onActiveIndexChange={setLightboxIndex}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              lastLightboxTriggerRef.current?.focus();
+            }}
+          />
+        )}
+      </Dialog>
 
       {shareToast && (
         <div className="fixed bottom-8 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white shadow-lg">

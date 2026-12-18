@@ -52,7 +52,7 @@ export function ChatWidget() {
           launcherRect &&
           Array.from(
             document.querySelectorAll<HTMLElement>(
-              '[aria-labelledby="ceramic-trust-heading"] figure',
+              '[aria-labelledby="ceramic-trust-heading"] figure, [data-ceramic-project-card]',
             ),
           ).some((figure) => {
             const figureRect = figure.getBoundingClientRect();

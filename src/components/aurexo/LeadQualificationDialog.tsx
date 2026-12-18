@@ -38,6 +38,7 @@ import {
   getLeadPhotoUploadErrorMessage,
   LeadPhotoUploadError,
 } from "@/lib/photo-upload";
+import { FullDetailPriceList } from "@/components/aurexo/FullDetailPriceList";
 import { QuoteUploadSession } from "@/lib/quote-upload-session";
 import type { ChristmasCeramicPromotionQuoteContext } from "@/lib/christmas-ceramic-promotion";
 import {
@@ -988,22 +989,17 @@ function StepVehicle({
             className="text-xs font-bold uppercase tracking-wider"
             style={{ color: BRAND_DARK }}
           >
-            Vehicle Size Guide
+            Full Detail Vehicle Size Guide
           </p>
 
-          <ul className="mt-2 space-y-1.5">
-            {VEHICLE_SIZES.map((v) => (
-              <li
-                key={v.key}
-                className="text-xs text-ink/70"
-              >
-                <span className="font-bold text-ink">
-                  {v.label}:
-                </span>{" "}
-                {v.examples}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            These starting prices apply only to combined Full Interior &amp;
+            Exterior Detailing. Other services are priced separately.
+          </p>
+
+          <div className="mt-2">
+            <FullDetailPriceList showExamples />
+          </div>
 
           <p className="mt-3 text-[11px] text-muted-foreground">
             {PRICING_CONFIG.notes.fullDetail}

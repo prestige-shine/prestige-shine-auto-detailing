@@ -8,7 +8,9 @@ import {
 import { CERAMIC_PACKAGE_OPTIONS } from "@/lib/quote-presets";
 import {
   formatPrice,
+  getFullDetailStartingPrice,
   getCeramicPackageStartingPrice,
+  PRICING_CONFIG,
 } from "@/lib/pricing";
 
 export type LeadSubmission = {
@@ -110,7 +112,11 @@ export async function submitLead(
 export const SERVICE_OPTIONS = [
   { key: "interior", label: "Interior Detail", desc: "Deep vacuum, steam, extraction, glass." },
   { key: "exterior", label: "Exterior Detail", desc: "Hand wash, decontamination, wheels & tires." },
-  { key: "full", label: "Full Detail", desc: "Complete inside-and-out detail. From $200." },
+  {
+    key: "full",
+    label: "Full Detail",
+    desc: `Complete inside-and-out detail. Starting at ${formatPrice(getFullDetailStartingPrice())} CAD. ${PRICING_CONFIG.notes.startingPrices}`,
+  },
   { key: "combo", label: "Full Detail + Paint Enhancement", desc: "Full detail plus a 1-step gloss enhancement. From $450." },
   { key: "paint-enhancement", label: "1-Step Paint Enhancement", desc: "Improves gloss and reduces light swirls. From $300." },
   { key: "paint-correction", label: "2-Step Paint Correction", desc: "Targets moderate swirls, oxidation and paint defects. From $600." },

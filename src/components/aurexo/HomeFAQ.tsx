@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
+import {
+  getFullDetailPriceSummary,
+  PRICING_CONFIG,
+} from "@/lib/pricing";
 
-const FAQS: { q: string; a: string }[] = [
+type HomeFaq = { q: string; a: string | (() => string) };
+
+const FAQS: HomeFaq[] = [
   {
     q: "How long does a ceramic coating last on a Miramichi-driven vehicle?",
     a: "Prestige Protection uses Gtechniq Crystal Serum Light + EXO for up to 5 years of protection and starts at $1,000 CAD. Prestige Premium uses System X Pro+, includes a 6-year warranty, is eligible for CARFAX registration, and starts at $1,200 CAD. Flagship Prestige Elite uses Gtechniq Crystal Serum Ultra + EXO, has a 9-year manufacturer guarantee, and starts at $1,450 CAD. All are custom quotes. Warranty and guarantee claims are subject to applicable manufacturer terms, registration, and maintenance requirements.",
@@ -20,7 +26,8 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "What does a Full Detail cost?",
-    a: "Full Detail starts at $200 for cars, $225 for compact SUVs, $275 for mid-size SUVs, $300 for large / 3-row SUVs, $350 for XL SUVs, $300 for pickup trucks and $350 for large / HD trucks. Prefer the popular combination? Full Detail + Paint Enhancement starts at $450 for cars and $700 for XL SUVs and HD trucks. Final pricing is based on vehicle size and condition, excessive pet hair, staining, heavy soiling or unusually neglected vehicles may cost more.",
+    a: () =>
+      `Full Detail starting prices are ${getFullDetailPriceSummary()}. ${PRICING_CONFIG.notes.startingPrices} Prefer the popular combination? Full Detail + Paint Enhancement starts at $450 for cars and $700 for XL SUVs and HD trucks. Excessive pet hair, staining, heavy soiling or unusually neglected vehicles may cost more.`,
   },
   {
     q: "Are the prices on your website final?",
@@ -61,7 +68,9 @@ export function HomeFAQ() {
                 }`}
               >
                 <div className="min-h-0">
-                  <p className="px-5 pb-5 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+                  <p className="px-5 pb-5 text-sm leading-relaxed text-muted-foreground">
+                    {typeof f.a === "function" ? f.a() : f.a}
+                  </p>
                 </div>
               </div>
             </article>
