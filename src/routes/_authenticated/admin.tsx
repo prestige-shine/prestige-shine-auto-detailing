@@ -31,6 +31,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 type Lead = any;
+type SignedPhotoUrl = { path: string; url: string | null };
 
 const STATUSES = ["new", "qualified", "quoted", "booked", "archived"] as const;
 const STATUS_COLORS: Record<string, string> = {
@@ -203,15 +204,27 @@ function LeadDetail({
 }: {
   lead: Lead;
   onClose: () => void;
-  sign: (a: any) => Promise<any>;
+  sign: (a: { data: { paths: string[] } }) => Promise<SignedPhotoUrl[]>;
   onStatus: (s: (typeof STATUSES)[number]) => void;
 }) {
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
 
   useEffect(() => {
     if (!lead.photo_urls?.length) return;
-    sign({ data: { paths: lead.photo_urls } }).then((rows: any[]) => {
-      setPhotoUrls(rows.map((r) => r).filter(Boolean));
+    sign({ data: { paths: lead.photo_urls } }).then((rows) => {
+      const urls = rows
+        .map(({ url }) => url)
+        .filter((url): url is string => {
+          if (typeof url !== "string" || !url.trim()) return false;
+
+          try {
+            const parsed = new URL(url);
+            return parsed.protocol === "http:" || parsed.protocol === "https:";
+          } catch {
+            return false;
+          }
+        });
+      setPhotoUrls(urls);
     });
   }, [lead.id]);
 
