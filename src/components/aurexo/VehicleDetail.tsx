@@ -3,12 +3,24 @@ import { Link } from "@tanstack/react-router";
 import {
   Share2,
   MessageCircle,
-  Check,
   Star,
   ChevronRight,
   Wrench,
   Car,
+  Armchair,
+  CheckCircle2,
+  CircleDot,
+  CloudRain,
+  Droplets,
+  FlaskConical,
+  Layers,
+  PaintRoller,
+  SearchCheck,
+  Shield,
+  Sparkles,
+  Sun,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { Vehicle } from "@/lib/aurexo-data";
 import { vehicles as allVehicles, serviceLabel } from "@/lib/aurexo-data";
 import { VehicleCard } from "./VehicleCard";
@@ -251,6 +263,54 @@ const TIER_META: Record<
     ],
   },
 };
+
+function resolveIncludedIcon(label: string): LucideIcon {
+  const normalizedLabel = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  const matches = (...keywords: string[]) =>
+    keywords.some((keyword) => {
+      const normalizedKeyword = keyword
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+      return ` ${normalizedLabel} `.includes(` ${normalizedKeyword} `);
+    });
+
+  if (matches("fabric protection")) return Shield;
+  if (matches("top coat", "uv", "cure", "sun")) return Sun;
+  if (matches("protection", "protective", "shield", "ppf", "base coat")) {
+    return Shield;
+  }
+  if (matches("foam", "pre-wash", "wash", "rinse")) return Droplets;
+  if (matches("iron", "tar", "chemical", "fallout")) return FlaskConical;
+  if (matches("clay", "decontam", "decontamination")) return Layers;
+  if (matches("wheel", "rim", "tire", "alloy")) return CircleDot;
+  if (
+    matches(
+      "polish",
+      "cutting",
+      "cut",
+      "refine",
+      "refining",
+      "gloss",
+      "swirl",
+    )
+  ) {
+    return Sparkles;
+  }
+  if (matches("ipa", "wipe", "inspect", "check")) return SearchCheck;
+  if (matches("glass", "windshield", "window", "rain")) return CloudRain;
+  if (matches("trim", "plastic", "cladding", "sealant")) return PaintRoller;
+  if (matches("interior", "vacuum", "carpet", "seat", "leather")) {
+    return Armchair;
+  }
+  if (matches("engine", "bay", "mechanical")) return Wrench;
+
+  return CheckCircle2;
+}
 
 type GalleryType = "before" | "finished";
 
@@ -515,25 +575,35 @@ export function VehicleDetail({ vehicle }: { vehicle: Vehicle }) {
           </Reveal>
 
           <Reveal>
-            <div className="mt-8">
-              <h2 className="text-lg font-bold text-ink">
+            <div className="mt-8 rounded-[18px] border border-slate-200 bg-slate-50 p-4 sm:p-5">
+              <h2 className="mb-4 text-xl font-bold tracking-tight text-slate-900">
                 What's included
               </h2>
 
-              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {meta.includes.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2 text-sm text-ink"
-                  >
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand/15 text-ink">
-                      <Check className="h-3 w-3" />
-                    </span>
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                {meta.includes.map((item) => {
+                  const IncludedIcon = resolveIncludedIcon(item);
 
-                    {item}
-                  </li>
-                ))}
-              </ul>
+                  return (
+                    <div
+                      key={item}
+                      className="flex flex-col items-start gap-2.5 rounded-[14px] border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-3.5"
+                    >
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-blue-50 text-blue-600">
+                        <IncludedIcon
+                          size={18}
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                      </span>
+
+                      <p className="text-[13px] font-semibold leading-snug text-slate-900 sm:text-[14.5px]">
+                        {item}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </Reveal>
 
