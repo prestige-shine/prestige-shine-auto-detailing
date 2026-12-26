@@ -1,6 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { BillingWorkspace } from "./BillingWorkspace";
 import { OverviewWorkspace } from "./OverviewWorkspace";
+import { CustomerHistory } from "./CustomerHistory";
+import type { DocumentType } from "@/lib/billing.types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -486,12 +488,16 @@ function CustomerDetail({
   enquiries,
   appointment,
   onBooked,
+  onOpenDocument,
+  onNewDocument,
 }: {
   id: string;
   userId: string;
   enquiries: Enquiry[];
   appointment?: CalendarEntry;
   onBooked: (day: string) => void;
+  onOpenDocument: (id: string) => void;
+  onNewDocument: (customerId: string, type: DocumentType, vehicleId?: string) => void;
 }) {
   const fetchDetail = useServerFn(managementCustomerDetail);
   const detail = useQuery({
@@ -623,6 +629,18 @@ function CustomerDetail({
           close={close}
         />
       )}
+      <CustomerHistory
+        userId={userId}
+        customerId={id}
+        vehicles={vehicles}
+        disabled={editor !== null || !!customer.archived_at}
+        editAppointment={(a) => {
+          setEditingAppointment(a);
+          setEditor("booking");
+        }}
+        openDocument={onOpenDocument}
+        newDocument={(type, vehicleId) => onNewDocument(id, type, vehicleId)}
+      />
       <div className="border-t border-border pt-4">
         <h3 className={heading}>Linked enquiries ({links.length})</h3>
         {links.length === 0 ? (
@@ -753,6 +771,12 @@ export function ManagementWorkspace({
   const list = useServerFn(managementCustomers);
   const [mode, setMode] = useState<"overview" | "customers" | "calendar" | "billing">("overview");
   const [billingDocument, setBillingDocument] = useState<string>();
+  const [billingCreate, setBillingCreate] = useState<{
+    type: DocumentType;
+    customerId: string;
+    vehicleId?: string;
+  }>();
+  const [billingFromCustomer, setBillingFromCustomer] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string>();
@@ -799,6 +823,8 @@ export function ManagementWorkspace({
           aria-pressed={mode === "billing"}
           onClick={() => {
             setBillingDocument(undefined);
+            setBillingCreate(undefined);
+            setBillingFromCustomer(false);
             setMode("billing");
           }}
         >
@@ -810,10 +836,14 @@ export function ManagementWorkspace({
           userId={userId}
           openDocument={(id) => {
             setBillingDocument(id);
+            setBillingCreate(undefined);
+            setBillingFromCustomer(false);
             setMode("billing");
           }}
           openBilling={() => {
             setBillingDocument(undefined);
+            setBillingCreate(undefined);
+            setBillingFromCustomer(false);
             setMode("billing");
           }}
           openSchedule={(date) => {
@@ -822,7 +852,21 @@ export function ManagementWorkspace({
           }}
         />
       ) : mode === "billing" ? (
-        <BillingWorkspace userId={userId} initialDocument={billingDocument} />
+        <BillingWorkspace
+          userId={userId}
+          initialDocument={billingDocument}
+          initialCreate={billingCreate}
+          returnToCustomer={
+            billingFromCustomer
+              ? () => {
+                  setBillingCreate(undefined);
+                  setBillingDocument(undefined);
+                  setBillingFromCustomer(false);
+                  setMode("customers");
+                }
+              : undefined
+          }
+        />
       ) : mode === "calendar" ? (
         <Schedule
           userId={userId}
@@ -930,6 +974,20 @@ export function ManagementWorkspace({
               userId={userId}
               enquiries={enquiries}
               appointment={appointment}
+              onOpenDocument={(id) => {
+                setBillingDocument(id);
+                setBillingCreate(undefined);
+                setBillingFromCustomer(true);
+                setAppointment(undefined);
+                setMode("billing");
+              }}
+              onNewDocument={(customerId, type, vehicleId) => {
+                setBillingDocument(undefined);
+                setBillingCreate({ customerId, type, vehicleId });
+                setBillingFromCustomer(true);
+                setAppointment(undefined);
+                setMode("billing");
+              }}
               onBooked={(d) => {
                 setDay(d);
                 setAppointment(undefined);

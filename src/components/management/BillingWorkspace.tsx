@@ -180,6 +180,7 @@ function DocumentEditor({
   customerId,
   type,
   doc,
+  initialVehicle,
   cancel,
   saved,
 }: {
@@ -187,6 +188,7 @@ function DocumentEditor({
   customerId: string;
   type: DocumentType;
   doc?: BillingDocument;
+  initialVehicle?: string;
   cancel: () => void;
   saved: (id: string) => void;
 }) {
@@ -198,7 +200,7 @@ function DocumentEditor({
     queryFn: () => detail({ data: { id: customerId } }),
     retry: false,
   });
-  const [vehicle, setVehicle] = useState(doc?.vehicle_id ?? "");
+  const [vehicle, setVehicle] = useState(doc ? (doc.vehicle_id ?? "") : (initialVehicle ?? ""));
   const [items, setItems] = useState<EditorItem[]>(
     doc?.items.map((x, i) => ({
       key: i,
@@ -562,12 +564,14 @@ function DocumentDetail({
   edit,
   open,
   back,
+  backLabel = "Documents",
 }: {
   userId: string;
   id: string;
   edit: (doc: BillingDocument) => void;
   open: (id: string) => void;
   back: () => void;
+  backLabel?: string;
 }) {
   const fetch = useServerFn(getBillingDocument);
   const change = useServerFn(changeBillingStatus);
@@ -626,7 +630,7 @@ function DocumentDetail({
     <section className={card + " grid gap-4"}>
       <div className="flex flex-wrap justify-between gap-2 print:hidden">
         <button className={secondary} onClick={back}>
-          <ArrowLeft size={16} /> Documents
+          <ArrowLeft size={16} /> {backLabel}
         </button>
         <button className={secondary} disabled={busy} onClick={() => window.print()}>
           <Printer size={16} /> Print / PDF
@@ -822,17 +826,24 @@ function DocumentDetail({
 export function BillingWorkspace({
   userId,
   initialDocument,
+  initialCreate,
+  returnToCustomer,
 }: {
   userId: string;
   initialDocument?: string;
+  initialCreate?: { type: DocumentType; customerId: string; vehicleId?: string };
+  returnToCustomer?: () => void;
 }) {
   const list = useServerFn(listBillingDocuments);
   const [kind, setKind] = useState<"all" | DocumentType>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | undefined>(initialDocument);
-  const [creating, setCreating] = useState<DocumentType>();
-  const [customer, setCustomer] = useState<Customer>();
+  const [creating, setCreating] = useState<DocumentType | undefined>(initialCreate?.type);
+  const [customerId, setCustomerId] = useState<string | undefined>(initialCreate?.customerId);
+  const [creatingVehicle, setCreatingVehicle] = useState<string | undefined>(
+    initialCreate?.vehicleId,
+  );
   const [editing, setEditing] = useState<BillingDocument>();
   const q = useQuery({
     queryKey: ["billing", userId, "list", kind, search, page],
@@ -843,7 +854,8 @@ export function BillingWorkspace({
   function back() {
     setSelected(undefined);
     setCreating(undefined);
-    setCustomer(undefined);
+    setCustomerId(undefined);
+    setCreatingVehicle(undefined);
     setEditing(undefined);
   }
   function open(id: string) {
@@ -863,16 +875,21 @@ export function BillingWorkspace({
       />
     );
   if (creating)
-    return customer ? (
+    return customerId ? (
       <DocumentEditor
         userId={userId}
-        customerId={customer.id}
+        customerId={customerId}
+        initialVehicle={creatingVehicle}
         type={creating}
-        cancel={back}
+        cancel={returnToCustomer ?? back}
         saved={open}
       />
     ) : (
-      <CustomerPicker userId={userId} choose={setCustomer} cancel={back} />
+      <CustomerPicker
+        userId={userId}
+        choose={(c) => setCustomerId(c.id)}
+        cancel={returnToCustomer ?? back}
+      />
     );
   if (selected)
     return (
@@ -882,7 +899,8 @@ export function BillingWorkspace({
         id={selected}
         edit={setEditing}
         open={open}
-        back={back}
+        back={returnToCustomer ?? back}
+        backLabel={returnToCustomer ? "Customer history" : "Documents"}
       />
     );
   return (
