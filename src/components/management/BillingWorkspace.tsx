@@ -23,6 +23,8 @@ import {
 import { billingTotals, cad, decimalCents, parseCents, parseTaxBps } from "@/lib/billing-money";
 import { type Customer, type Vehicle, vehicleLabel } from "@/lib/management.types";
 import { shopLocal } from "@/lib/shop-time";
+import { ServicePresetPicker } from "./ServicePresetPicker";
+import { insertPresetLine } from "@/lib/management-service-presets";
 
 const card = "rounded-2xl border border-border bg-white p-4 sm:p-5";
 const field =
@@ -322,6 +324,20 @@ function DocumentEditor({
             </button>
           )}
         </div>
+        {!locked && (
+          <ServicePresetPicker
+            disabled={
+              m.isPending ||
+              (items.length >= 50 &&
+                !items.some((x) => !x.description.trim() && !x.price.trim() && x.quantity === "1"))
+            }
+            add={(description, price) => {
+              const result = insertPresetLine(items, nextKey, description, price);
+              setItems(result.lines);
+              setNextKey(result.nextKey);
+            }}
+          />
+        )}
         {items.map((item, i) => (
           <div
             key={item.key}
