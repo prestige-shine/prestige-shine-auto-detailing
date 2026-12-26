@@ -15,6 +15,8 @@ import {
   ShieldAlert,
   X,
 } from "lucide-react";
+import { ManagementWorkspace } from "@/components/management/ManagementWorkspace";
+import { managementAvailability } from "@/lib/management.functions";
 import { supabase } from "@/integrations/supabase/client";
 import {
   adminListLeads,
@@ -43,6 +45,11 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 function AdminLeads() {
+  const { user } = Route.useRouteContext();
+  return <AdminContent key={user.id} userId={user.id} />;
+}
+
+function AdminContent({ userId }: { userId: string }) {
   const navigate = useNavigate();
   const check = useServerFn(checkIsAdmin);
   const list = useServerFn(adminListLeads);
@@ -50,13 +57,29 @@ function AdminLeads() {
   const updateStatus = useServerFn(adminUpdateLeadStatus);
   const qc = useQueryClient();
 
-  const adminQ = useQuery({ queryKey: ["is-admin"], queryFn: () => check() });
+  const adminQ = useQuery({ queryKey: ["is-admin", userId], queryFn: () => check(), retry: false });
+  const availability = useServerFn(managementAvailability);
+  const availabilityQ = useQuery({
+    queryKey: ["management-availability", userId],
+    queryFn: () => availability(),
+    enabled: adminQ.data?.isAdmin === true,
+    retry: false,
+  });
+  const [section, setSection] = useState<"enquiries" | "management">("enquiries");
+  const management = section === "management" && availabilityQ.data?.enabled === true;
   const leadsQ = useQuery({
-    queryKey: ["admin-leads"],
+    queryKey: ["admin-leads", userId],
     queryFn: () => list(),
     enabled: adminQ.data?.isAdmin === true,
   });
 
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) { window.alert("Sign out failed. Try again."); return; }
+    await qc.cancelQueries();
+    qc.clear();
+    navigate({ to: "/auth" });
+  };
   const [selected, setSelected] = useState<Lead | null>(null);
   const [filter, setFilter] = useState<string>("all");
 
@@ -69,7 +92,7 @@ function AdminLeads() {
   const statusMut = useMutation({
     mutationFn: (v: { id: string; status: (typeof STATUSES)[number] }) =>
       updateStatus({ data: v }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-leads"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-leads", userId] }),
   });
 
   if (adminQ.isLoading) {
@@ -95,10 +118,7 @@ function AdminLeads() {
           {adminQ.data?.userId}
         </p>
         <button
-          onClick={async () => {
-            await supabase.auth.signOut();
-            navigate({ to: "/auth" });
-          }}
+          onClick={signOut}
           className="mt-6 inline-flex items-center gap-2 rounded-full border border-border px-5 py-2 text-sm font-semibold"
         >
           <LogOut className="h-4 w-4" /> Sign out
@@ -111,22 +131,30 @@ function AdminLeads() {
     <main className="mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">Lead enquiries</h1>
+          <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">{management ? "Prestige Shine Management" : "Lead enquiries"}</h1>
           <p className="text-sm text-muted-foreground">
-            {leadsQ.data?.length ?? 0} total · Review, qualify, and follow up.
+            {management ? "Local test workspace · Synthetic records only" : `${leadsQ.data?.length ?? 0} total · Review, qualify, and follow up.`}
           </p>
         </div>
         <button
-          onClick={async () => {
-            await supabase.auth.signOut();
-            navigate({ to: "/auth" });
-          }}
+          onClick={signOut}
           className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold"
         >
           <LogOut className="h-4 w-4" /> Sign out
         </button>
       </div>
 
+      {availabilityQ.data?.enabled && (
+        <nav className="mb-5 flex flex-wrap gap-2" aria-label="Admin sections">
+          {(["enquiries", "management"] as const).map(s => (
+            <button key={s} aria-pressed={section === s} onClick={() => {setSection(s);setSelected(null);}}
+              className={"rounded-lg border px-4 py-2 text-sm font-semibold " + (section === s ? "bg-ink text-white border-ink" : "border-border bg-white text-ink")}>
+              {s === "enquiries" ? "Lead enquiries" : "Management"}
+            </button>
+          ))}
+        </nav>
+      )}
+      {management ? <ManagementWorkspace userId={userId} enquiries={leadsQ.data ?? []} /> : <>
       <div className="mb-4 flex flex-wrap gap-2">
         {(["all", ...STATUSES] as const).map((s) => (
           <button
@@ -192,6 +220,7 @@ function AdminLeads() {
           onStatus={(status) => statusMut.mutate({ id: selected.id, status })}
         />
       )}
+      </>}
     </main>
   );
 }
@@ -340,3 +369,4 @@ function Row({ icon, children }: { icon?: React.ReactNode; children: React.React
     </div>
   );
 }
+
