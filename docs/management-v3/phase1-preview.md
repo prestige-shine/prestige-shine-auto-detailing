@@ -31,4 +31,4 @@ Stop the local web process with Ctrl+C and stop the local test stack when finish
 - Node test suite: 22 passed, 0 failed, including existing photo-upload and quote-flow tests plus the date/time and gate checks.
 - Build verified using an isolated install with the package manifest; the checked-in npm lockfile was already out of sync, and was not changed.
 - The management environment gate is present in the server bundle and absent from client assets.
-- Still required: browser and real local Supabase API integration test of the new interface with fictional records. Database acceptance checks alone do not establish end-to-end UI readiness.
+- Local browser verification observed December 26: non-admin restriction, local admin grant, customer and vehicle record creation, booking saved and displayed in schedule, overlapping booking rejected with a clear error. Still required: enquiry linking, account-switch/sign-out, edit/cancellation and cross-device UI review before rollout.
