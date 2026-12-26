@@ -1,9 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { BillingWorkspace } from "./BillingWorkspace";
+import { OverviewWorkspace } from "./OverviewWorkspace";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   CalendarDays,
+  LayoutDashboard,
   Car,
   ChevronLeft,
   ChevronRight,
@@ -749,7 +751,8 @@ export function ManagementWorkspace({
   enquiries: Enquiry[];
 }) {
   const list = useServerFn(managementCustomers);
-  const [mode, setMode] = useState<"customers" | "calendar" | "billing">("customers");
+  const [mode, setMode] = useState<"overview" | "customers" | "calendar" | "billing">("overview");
+  const [billingDocument, setBillingDocument] = useState<string>();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string>();
@@ -771,6 +774,13 @@ export function ManagementWorkspace({
     <div className="grid gap-4">
       <div className="flex flex-wrap gap-2" aria-label="Management sections">
         <button
+          className={mode === "overview" ? primary : secondary}
+          aria-pressed={mode === "overview"}
+          onClick={() => setMode("overview")}
+        >
+          <LayoutDashboard size={16} /> Overview
+        </button>
+        <button
           className={mode === "customers" ? primary : secondary}
           aria-pressed={mode === "customers"}
           onClick={() => setMode("customers")}
@@ -787,13 +797,32 @@ export function ManagementWorkspace({
         <button
           className={mode === "billing" ? primary : secondary}
           aria-pressed={mode === "billing"}
-          onClick={() => setMode("billing")}
+          onClick={() => {
+            setBillingDocument(undefined);
+            setMode("billing");
+          }}
         >
           <FileText size={16} /> Quotes & invoices
         </button>
       </div>
-      {mode === "billing" ? (
-        <BillingWorkspace userId={userId} />
+      {mode === "overview" ? (
+        <OverviewWorkspace
+          userId={userId}
+          openDocument={(id) => {
+            setBillingDocument(id);
+            setMode("billing");
+          }}
+          openBilling={() => {
+            setBillingDocument(undefined);
+            setMode("billing");
+          }}
+          openSchedule={(date) => {
+            setDay(date ?? shopLocal(new Date()).slice(0, 10));
+            setMode("calendar");
+          }}
+        />
+      ) : mode === "billing" ? (
+        <BillingWorkspace userId={userId} initialDocument={billingDocument} />
       ) : mode === "calendar" ? (
         <Schedule
           userId={userId}

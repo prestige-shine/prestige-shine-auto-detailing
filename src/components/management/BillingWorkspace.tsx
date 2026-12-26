@@ -819,12 +819,18 @@ function DocumentDetail({
     </section>
   );
 }
-export function BillingWorkspace({ userId }: { userId: string }) {
+export function BillingWorkspace({
+  userId,
+  initialDocument,
+}: {
+  userId: string;
+  initialDocument?: string;
+}) {
   const list = useServerFn(listBillingDocuments);
   const [kind, setKind] = useState<"all" | DocumentType>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState<string | undefined>(initialDocument);
   const [creating, setCreating] = useState<DocumentType>();
   const [customer, setCustomer] = useState<Customer>();
   const [editing, setEditing] = useState<BillingDocument>();
