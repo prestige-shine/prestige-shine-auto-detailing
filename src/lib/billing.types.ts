@@ -55,6 +55,7 @@ export type BillingInput = {
   notes: string | null;
   due_date: string | null;
 };
+export type PaymentSummary = { invoice_id: string; paid_cents: number; balance_cents: number };
 type Fn<Args> = { Args: Args; Returns: string };
 type ReadTable<Row> = { Row: Row; Insert: never; Update: never; Relationships: [] };
 export type BillingDatabase = Omit<ManagementDatabase, "public"> & {
@@ -64,6 +65,7 @@ export type BillingDatabase = Omit<ManagementDatabase, "public"> & {
       management_payments: ReadTable<BillingPayment>;
     };
     Functions: ManagementDatabase["public"]["Functions"] & {
+      management_payment_summary: { Args: { p_ids: string[] }; Returns: PaymentSummary[] };
       management_save_document: Fn<{
         p_id: string | null;
         p_type: DocumentType;

@@ -249,7 +249,7 @@ function DocumentEditor({
   const m = useMutation({
     mutationFn: (data: BillingInput) => save({ data }),
     onSuccess: async (r) => {
-      await qc.invalidateQueries({ queryKey: ["billing", userId] });
+      await Promise.all([qc.invalidateQueries({ queryKey: ["billing", userId] }), qc.invalidateQueries({ queryKey: ["management", userId, "history"] })]);
       saved(r.id);
     },
   });
@@ -494,7 +494,7 @@ function PaymentForm({
         },
       }),
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["billing", userId] });
+      await Promise.all([qc.invalidateQueries({ queryKey: ["billing", userId] }), qc.invalidateQueries({ queryKey: ["management", userId, "history"] })]);
       done();
     },
   });
@@ -602,18 +602,18 @@ function DocumentDetail({
   const [paying, setPaying] = useState(false);
   const m = useMutation({
     mutationFn: (status: DocumentStatus) => change({ data: { id, status } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["billing", userId] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ["billing", userId] }), qc.invalidateQueries({ queryKey: ["management", userId, "history"] })]),
   });
   const c = useMutation({
     mutationFn: () => convert({ data: { id } }),
     onSuccess: async (r) => {
-      await qc.invalidateQueries({ queryKey: ["billing", userId] });
+      await Promise.all([qc.invalidateQueries({ queryKey: ["billing", userId] }), qc.invalidateQueries({ queryKey: ["management", userId, "history"] })]);
       open(r.id);
     },
   });
   const r = useMutation({
     mutationFn: (input: { id: string; reason: string }) => reverse({ data: input }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["billing", userId] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ["billing", userId] }), qc.invalidateQueries({ queryKey: ["management", userId, "history"] })]),
   });
   const busy = m.isPending || c.isPending || r.isPending || paying;
   if (q.isPending) return <p className={card}>Loading document…</p>;
@@ -994,7 +994,7 @@ export function BillingWorkspace({
                   {d.bill_to_name}
                   <p className="text-xs text-muted-foreground">{d.vehicle_label}</p>
                 </div>
-                <span className="text-sm capitalize">{textStatus(d.status)}</span>
+                <span className="text-sm capitalize">{textStatus(d.listStatus)}</span>
                 <span className="text-sm font-semibold tabular-nums sm:text-right">
                   {cad(d.total_cents)}
                 </span>

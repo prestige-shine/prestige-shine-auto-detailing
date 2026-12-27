@@ -30,6 +30,7 @@ const id = z.string().uuid();
 const optional = (max: number) => z.string().trim().max(max).nullable().transform(v => v || null);
 const notes = optional(10000);
 const customerSchema = z.object({
+  confirm_duplicate: z.boolean().optional().default(false),
   id: id.optional(),
   display_name: z.string().trim().min(1).max(200),
   contact_type: z.enum(["individual", "commercial"]),
@@ -85,9 +86,16 @@ export const saveManagementCustomer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth]).inputValidator((x: unknown) => customerSchema.parse(x))
   .handler(async ({ context, data }) => {
     const db = await dbFor(context);
-    const { id: recordId, ...fields } = data;
+    const { id: recordId, confirm_duplicate, ...fields } = data;
+    if (!confirm_duplicate) {
+      const matches = await db.rpc("management_customer_matches", {
+        p_name: fields.display_name, p_email: fields.email, p_phone: fields.phone, p_exclude: recordId ?? null,
+      });
+      check(matches.error);
+      if (matches.data?.length) return { saved: false as const, matches: matches.data };
+    }
     const r = await (recordId ? db.from("customers").update(fields).eq("id", recordId).is("archived_at", null) : db.from("customers").insert(fields)).select("id").single();
-    check(r.error); if (!r.data) throw new Error("Customer not saved."); return r.data;
+    check(r.error); if (!r.data) throw new Error("Customer not saved."); return { saved: true as const, id: r.data.id };
   });
 export const saveManagementVehicle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth]).inputValidator((x: unknown) => vehicleSchema.parse(x))

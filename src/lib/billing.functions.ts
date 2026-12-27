@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { managementEnabled } from "./management-gate";
 import { type BillingDatabase, docStatuses, paymentMethods } from "./billing.types";
+import { withBillingListStatus } from "./billing-list-status";
 import { billingTotals } from "./billing-money";
 
 type Context = { supabase: SupabaseClient<Database>; userId: string };
@@ -105,7 +106,7 @@ export const listBillingDocuments = createServerFn({ method: "POST" })
     if (search) q = q.ilike("bill_to_name", "%" + search + "%");
     const r = await q;
     check(r.error);
-    return { rows: r.data ?? [], count: r.count ?? 0 };
+    return { rows: await withBillingListStatus(db, r.data ?? []), count: r.count ?? 0 };
   });
 export const getBillingDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

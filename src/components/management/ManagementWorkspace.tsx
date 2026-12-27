@@ -29,6 +29,7 @@ import {
   appointmentStatuses,
   vehicleLabel,
   type Customer,
+  type CustomerMatch,
   type Vehicle,
   type Appointment,
   type CalendarEntry,
@@ -103,12 +104,14 @@ function CustomerForm({
   const [email, setEmail] = useState(customer?.email ?? "");
   const [phone, setPhone] = useState(customer?.phone ?? "");
   const [notes, setNotes] = useState(customer?.notes ?? "");
+  const [matches, setMatches] = useState<CustomerMatch[]>([]);
   const m = useMutation({
-    mutationFn: () =>
+    mutationFn: (confirmed: boolean) =>
       save({
-        data: { id: customer?.id, display_name: name, contact_type: type, email, phone, notes },
+        data: { id: customer?.id, display_name: name, contact_type: type, email, phone, notes, confirm_duplicate: confirmed },
       }),
     onSuccess: async (r) => {
+      if (!r.saved) { setMatches(r.matches); return; }
       await qc.invalidateQueries({ queryKey: ["management", userId] });
       saved(r.id);
     },
@@ -118,17 +121,18 @@ function CustomerForm({
       className="grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!m.isPending) m.mutate();
+        if (!m.isPending) m.mutate(false);
       }}
     >
       <h3 className={heading}>{customer ? "Edit customer" : "New customer"}</h3>
+      <fieldset disabled={m.isPending} className="grid gap-3">
       <Field label="Customer or company name">
         <input
           className={field}
           required
           maxLength={200}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => { setMatches([]); setName(e.target.value); }}
         />
       </Field>
       <Field label="Account type">
@@ -148,7 +152,7 @@ function CustomerForm({
             type="email"
             maxLength={320}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => { setMatches([]); setEmail(e.target.value); }}
           />
         </Field>
         <Field label="Phone">
@@ -157,7 +161,7 @@ function CustomerForm({
             type="tel"
             maxLength={64}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => { setMatches([]); setPhone(e.target.value); }}
           />
         </Field>
       </div>
@@ -170,7 +174,26 @@ function CustomerForm({
           onChange={(e) => setNotes(e.target.value)}
         />
       </Field>
+      </fieldset>
       <ErrorLine error={m.error} />
+      {matches.length > 0 && (
+        <section role="alert" className="grid gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          <p className="font-bold">Possible duplicate customer</p>
+          <p>Review these existing active records before saving. People can legitimately share a name or contact details.</p>
+          {matches.map((match) => (
+            <div key={match.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white p-2">
+              <div className="min-w-0 break-words">
+                <p className="font-semibold">{match.display_name}</p>
+                <p>{[match.email, match.phone].filter(Boolean).join(" · ") || "No contact details"}</p>
+                <p className="text-xs">Record {match.id.slice(-8)} · {displayShopTime(match.created_at)} · Matches: {[match.name_match && "name", match.email_match && "email", match.phone_match && "phone"].filter(Boolean).join(", ")}</p>
+              </div>
+              {!customer && <button type="button" className={secondary} disabled={m.isPending} onClick={() => saved(match.id)}>Use existing</button>}
+            </div>
+          ))}
+          <p className="text-xs">Up to 10 matches shown. No records are merged or removed.</p>
+          <button type="button" disabled={m.isPending} className={secondary} onClick={() => m.mutate(true)}>{customer ? "Save changes anyway" : "Save as separate customer"}</button>
+        </section>
+      )}
       <FormActions busy={m.isPending} close={close} />
     </form>
   );

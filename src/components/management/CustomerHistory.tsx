@@ -183,10 +183,7 @@ export function CustomerHistory({
                 <div className="text-right">
                   <p className="font-semibold tabular-nums text-sm">{cad(doc.total_cents)}</p>
                   <p className="text-xs capitalize text-muted-foreground">
-                    {doc.status}
-                    {doc.document_type === "invoice" && doc.status === "issued"
-                      ? " · View payment details"
-                      : ""}
+                    {doc.listStatus}
                   </p>
                 </div>
               </button>

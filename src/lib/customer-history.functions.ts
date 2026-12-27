@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { managementEnabled } from "./management-gate";
 import type { BillingDatabase } from "./billing.types";
+import { withBillingListStatus } from "./billing-list-status";
 import { vehicleLabel } from "./management.types";
 
 const page = z.number().int().min(0).max(10000);
@@ -80,7 +81,7 @@ export const customerHistory = createServerFn({ method: "POST" })
     return {
       appointments: rows.map((r) => ({ ...r, vehicle_name: names.get(r.vehicle_id) ?? "Vehicle" })),
       appointmentCount: a.count,
-      documents: d.data ?? [],
+      documents: await withBillingListStatus(db, d.data ?? []),
       documentCount: d.count,
     };
   });
