@@ -99,7 +99,7 @@ export function EnquiryIntake({
     <section className="grid gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4">
       <h3 className="font-bold text-ink">Link to management</h3>
       <p className="text-xs text-muted-foreground">
-        Review the website enquiry, then link it to the right customer. No appointment is booked
+        Review the enquiry, then link it to the right customer. No appointment is booked
         automatically.
       </p>
       {matches.length > 0 && (

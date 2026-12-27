@@ -794,7 +794,7 @@ function Schedule({
         <div>
           <h2 className="text-xl font-bold text-ink">7-day schedule</h2>
           <p className="text-xs text-muted-foreground">
-            Atlantic time · One reserved service slot at a time
+            Atlantic time · Additional vehicles may be booked with manual approval
           </p>
         </div>
         <button className={primary} onClick={add}>
@@ -975,7 +975,7 @@ export function ManagementWorkspace({
                 </p>
               </div>
               <button className={primary} onClick={openEnquiries}>
-                Review website enquiries
+                Review enquiries
               </button>
             </section>
           )}

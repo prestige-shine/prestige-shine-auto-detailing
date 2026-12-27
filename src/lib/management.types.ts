@@ -53,6 +53,7 @@ type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; R
 export type ManagementDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables" | "Functions"> & {
     Functions: Database["public"]["Functions"] & {
+      management_create_manual_enquiry: { Args: { p_id: string; p: import("@/integrations/supabase/types").Json }; Returns: string };
       management_intake_enquiry: {
         Args: {
           p_lead: string;

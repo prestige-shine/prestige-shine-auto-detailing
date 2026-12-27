@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   X,
 } from "lucide-react";
+import { ManualEnquiryForm } from "@/components/management/ManualEnquiryForm";
 import { EnquiryIntake } from "@/components/management/EnquiryIntake";
 import { ManagementWorkspace } from "@/components/management/ManagementWorkspace";
 import { managementAvailability } from "@/lib/management.functions";
@@ -94,6 +95,7 @@ function AdminContent({ userId }: { userId: string }) {
   };
   const [selected, setSelected] = useState<Lead | null>(null);
   const [filter, setFilter] = useState<string>("all");
+  const [quickEnquiry, setQuickEnquiry] = useState(false);
 
   const filtered = useMemo(() => {
     const rows: Lead[] = leadsQ.data ?? [];
@@ -172,6 +174,7 @@ function AdminContent({ userId }: { userId: string }) {
                 setSection(s);
                 setSelected(null);
                 setInitialCustomer(undefined);
+                setQuickEnquiry(false);
               }}
               className={
                 "rounded-lg border px-4 py-2 text-sm font-semibold " +
@@ -192,10 +195,10 @@ function AdminContent({ userId }: { userId: string }) {
           initialCustomer={initialCustomer}
           enquiryAlert={
             leadsQ.isError
-              ? "Unable to load website enquiries"
+              ? "Unable to load enquiries"
               : leadsQ.isPending
-                ? "Loading website enquiries…"
-                : newEnquiries + " new website enquiries"
+                ? "Loading enquiries…"
+                : newEnquiries + " new enquiries"
           }
           openEnquiries={() => {
             setFilter("new");
@@ -207,6 +210,20 @@ function AdminContent({ userId }: { userId: string }) {
         />
       ) : (
         <>
+          {availabilityQ.data?.enabled && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              <button type="button" className="rounded-xl bg-ink text-white px-4 py-2 text-sm font-semibold"
+                onClick={() => { setSelected(null); setQuickEnquiry(v => !v); }}>
+                {quickEnquiry ? "Close quick enquiry" : "+ Quick enquiry"}
+              </button>
+            </div>
+          )}
+          {quickEnquiry && availabilityQ.data?.enabled && (
+            <ManualEnquiryForm close={() => setQuickEnquiry(false)} saved={async () => {
+              setQuickEnquiry(false); setFilter("new");
+              await qc.invalidateQueries({ queryKey: ["admin-leads", userId] });
+            }} />
+          )}
           <div className="mb-4 flex flex-wrap gap-2">
             {(["all", ...STATUSES] as const).map((s) => (
               <button
@@ -250,7 +267,9 @@ function AdminContent({ userId }: { userId: string }) {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-ink">{l.full_name}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {l.phone} · {l.email}
+                      {[l.phone,l.email].filter(Boolean).join(" · ") || "Contact details not supplied"}
+                      {l.source === "facebook-manual-local-test" && " · Facebook"}
+                      {l.source === "phone-manual-local-test" && " · Phone / in person"}
                     </p>
                   </div>
                   <p className="truncate text-xs text-ink/80">
@@ -376,8 +395,10 @@ function LeadDetail({
           {intake}
 
           <Section title="Customer Information">
-            <Row icon={<Mail className="h-4 w-4" />}>{lead.email}</Row>
-            <Row icon={<Phone className="h-4 w-4" />}>
+            {lead.source === "facebook-manual-local-test" && <p className="font-semibold">Source: Facebook Messenger (manual local test)</p>}
+            {lead.source === "phone-manual-local-test" && <p className="font-semibold">Source: Phone / in person (manual local test)</p>}
+            <Row icon={<Mail className="h-4 w-4" />}>{lead.email || "Email not supplied"}</Row>
+            {lead.phone ? <Row icon={<Phone className="h-4 w-4" />}>
               <a className="underline" href={`tel:${lead.phone}`}>
                 {lead.phone}
               </a>
@@ -390,7 +411,7 @@ function LeadDetail({
               >
                 WhatsApp
               </a>
-            </Row>
+            </Row> : <Row icon={<Phone className="h-4 w-4" />}>Phone not supplied</Row>}
           </Section>
 
           <Section title="Vehicle Information">
@@ -408,7 +429,7 @@ function LeadDetail({
             )}
           </Section>
 
-          <Section title="Vehicle Condition">
+          <Section title={["facebook-manual-local-test","phone-manual-local-test"].includes(lead.source) ? "Reviewed booking notes" : "Vehicle Condition"}>
             <p>{(lead.conditions ?? []).join(", ") || "None reported"}</p>
             {lead.condition_notes && (
               <div className="mt-2 flex items-start gap-2 rounded-xl bg-black/[0.03] p-3 text-xs">
