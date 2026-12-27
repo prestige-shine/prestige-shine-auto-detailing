@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { ExpensesWorkspace } from "./ExpensesWorkspace";
 import { BillingWorkspace } from "./BillingWorkspace";
 import { OverviewWorkspace } from "./OverviewWorkspace";
 import { CustomerHistory } from "./CustomerHistory";
@@ -15,6 +16,7 @@ import {
   Plus,
   Search,
   Users,
+  Wallet,
 } from "lucide-react";
 import {
   managementCustomers,
@@ -792,7 +794,7 @@ export function ManagementWorkspace({
   enquiries: Enquiry[];
 }) {
   const list = useServerFn(managementCustomers);
-  const [mode, setMode] = useState<"overview" | "customers" | "calendar" | "billing">("overview");
+  const [mode, setMode] = useState<"overview" | "customers" | "calendar" | "billing" | "expenses">("overview");
   const [billingDocument, setBillingDocument] = useState<string>();
   const [billingCreate, setBillingCreate] = useState<{
     type: DocumentType;
@@ -853,6 +855,9 @@ export function ManagementWorkspace({
         >
           <FileText size={16} /> Quotes & invoices
         </button>
+        <button className={mode === "expenses" ? primary : secondary} aria-pressed={mode === "expenses"} onClick={() => setMode("expenses")}>
+          <Wallet size={16} /> Expenses
+        </button>
       </div>
       {mode === "overview" ? (
         <OverviewWorkspace
@@ -890,6 +895,8 @@ export function ManagementWorkspace({
               : undefined
           }
         />
+      ) : mode === "expenses" ? (
+        <ExpensesWorkspace userId={userId} />
       ) : mode === "calendar" ? (
         <Schedule
           userId={userId}
