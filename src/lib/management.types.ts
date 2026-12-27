@@ -36,8 +36,9 @@ export type AppointmentFields = {
   ends_at: string;
   notes: string | null;
   status: AppointmentStatus;
+  manual_overlap_requested?: boolean;
 };
-export type Appointment = RecordFields & AppointmentFields;
+export type Appointment = RecordFields & AppointmentFields & { manual_overlap_approved: boolean };
 export type LeadLinkFields = { lead_id: string; customer_id: string; vehicle_id: string | null };
 export type LeadLink = RecordFields & LeadLinkFields;
 export type CustomerMatch = Pick<

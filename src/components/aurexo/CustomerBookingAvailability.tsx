@@ -37,8 +37,8 @@ export function CustomerBookingAvailability({
       <div>
         <h3 className="font-bold text-ink">Choose an available date</h3>
         <p className="text-xs text-muted-foreground">
-          Local preview · Miramichi time. Times are requested drop-offs only. Kevin confirms the
-          service duration and appointment separately.
+          Local preview · Miramichi time. Choose an open date and preferred drop-off time. Kevin
+          reviews and confirms each request; reserved dates are not available online.
         </p>
       </div>
       <label className="grid gap-1 text-xs font-semibold">

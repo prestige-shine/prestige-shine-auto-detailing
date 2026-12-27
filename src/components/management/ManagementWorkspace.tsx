@@ -393,6 +393,7 @@ function BookingForm({
   const [end, setEnd] = useState(appointment ? shopLocal(appointment.ends_at) : day + "T12:00");
   const [status, setStatus] = useState<AppointmentStatus>(appointment?.status ?? "scheduled");
   const [notes, setNotes] = useState(appointment?.notes ?? "");
+  const [allowOverlap, setAllowOverlap] = useState(false);
   const m = useMutation({
     mutationFn: () =>
       save({
@@ -404,9 +405,11 @@ function BookingForm({
           starts_local: start,
           ends_local: end,
           status,
+          manual_overlap_requested: allowOverlap,
           notes,
         },
       }),
+    onError: () => setAllowOverlap(false),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["management", userId] });
       saved(start.slice(0, 10));
@@ -421,6 +424,7 @@ function BookingForm({
       !window.confirm("Release this reservation from the calendar?")
     )
       return;
+    if (allowOverlap && !window.confirm("Approve overlapping jobs for DIFFERENT vehicles? Confirm that you have enough help and capacity. This does not open the date on the website.")) return;
     m.mutate();
   }
   return (
@@ -431,7 +435,7 @@ function BookingForm({
           className={field}
           required
           value={vehicle}
-          onChange={(e) => setVehicle(e.target.value)}
+          onChange={(e) => { setVehicle(e.target.value); setAllowOverlap(false); }}
         >
           <option value="">Select vehicle</option>
           {vehicles.map((v) => (
@@ -453,7 +457,7 @@ function BookingForm({
       </Field>
       <p className="text-xs text-muted-foreground">
         Enter reserved working time in Miramichi (Atlantic time), not just drop-off time. New or
-        moved bookings must fit saved availability; open or adjust dates in Availability first.
+        moved bookings must fit saved availability. Your first reserved job closes the entire date on the website; you may manually add more vehicles.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Starts">
@@ -462,7 +466,16 @@ function BookingForm({
             type="datetime-local"
             required
             value={start}
-            onChange={(e) => setStart(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              // If the appointment was a single day, keep its end date aligned
+              // when the owner changes the start date; explicit multi-day jobs are preserved.
+              if (next && start && end && start.slice(0, 10) === end.slice(0, 10) &&
+                  next.slice(0, 10) !== start.slice(0, 10))
+                setEnd(next.slice(0, 10) + end.slice(10));
+              setStart(next);
+              setAllowOverlap(false);
+            }}
           />
         </Field>
         <Field label="Ends">
@@ -471,7 +484,7 @@ function BookingForm({
             type="datetime-local"
             required
             value={end}
-            onChange={(e) => setEnd(e.target.value)}
+            onChange={(e) => { setEnd(e.target.value); setAllowOverlap(false); }}
           />
         </Field>
       </div>
@@ -479,7 +492,7 @@ function BookingForm({
         <select
           className={field}
           value={status}
-          onChange={(e) => setStatus(e.target.value as AppointmentStatus)}
+          onChange={(e) => { setStatus(e.target.value as AppointmentStatus); setAllowOverlap(false); }}
         >
           {appointmentStatuses.map((s) => (
             <option key={s} value={s}>
@@ -488,6 +501,19 @@ function BookingForm({
           ))}
         </select>
       </Field>
+      {appointment?.manual_overlap_approved && (
+        <p className="text-xs font-medium text-amber-800">This appointment has a recorded manual overlap approval. Rescheduling an overlap requires a new approval.</p>
+      )}
+      {status !== "cancelled" && status !== "no_show" && (
+        <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+          <input type="checkbox" className="mt-1" checked={allowOverlap}
+            onChange={(e) => setAllowOverlap(e.target.checked)} />
+          <span>
+            <strong>Allow this appointment to overlap another vehicle</strong>
+            <span className="block text-xs mt-1">Administrator only. Check only after reviewing your workload and helper availability. A second booking for the same vehicle is still blocked.</span>
+          </span>
+        </label>
+      )}
       <Field label="Private booking notes">
         <textarea
           rows={2}
@@ -833,6 +859,7 @@ function Schedule({
                     {a.customer_name} · {a.vehicle_name}
                   </p>
                   <p className="text-xs break-words">{a.service_summary}</p>
+                  {a.manual_overlap_approved && <p className="text-xs text-amber-800">Manual overlap approved</p>}
                 </div>
                 <p className="text-xs font-semibold capitalize text-ink/70">
                   {a.status.replaceAll("_", " ")}

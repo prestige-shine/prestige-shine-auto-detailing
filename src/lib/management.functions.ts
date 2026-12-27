@@ -38,8 +38,11 @@ function check(error: { code?: string; message?: string } | null) {
     ].includes(error.message ?? "")
   )
     throw new Error(error.message);
-  if (error.code === "23P01")
-    throw new Error("This appointment overlaps an existing booking. Choose another time.");
+  if (error.code === "23P01") {
+    if (error.message === "This vehicle already has an overlapping appointment. Edit its existing booking instead.")
+      throw new Error(error.message);
+    throw new Error("This appointment overlaps another booking. Review the schedule and explicitly approve a manual overlap, or choose another time.");
+  }
   if (error.code === "23505")
     throw new Error("This record already exists or the enquiry is already linked.");
   if (error.code === "23503") throw new Error("Choose a vehicle belonging to this customer.");
@@ -84,6 +87,7 @@ const appointmentSchema = z.object({
   starts_local: z.string().length(16),
   ends_local: z.string().length(16),
   status: z.enum(appointmentStatuses),
+  manual_overlap_requested: z.boolean().optional().default(false),
   notes,
 });
 export const managementAvailability = createServerFn({ method: "GET" })
