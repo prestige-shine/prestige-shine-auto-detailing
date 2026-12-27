@@ -23,6 +23,7 @@ import {
 import { billingTotals, cad, decimalCents, parseCents, parseTaxBps } from "@/lib/billing-money";
 import { type Customer, type Vehicle, vehicleLabel } from "@/lib/management.types";
 import { shopLocal } from "@/lib/shop-time";
+import { BillingDocumentPreview } from "./BillingDocumentPreview";
 import { ServicePresetPicker } from "./ServicePresetPicker";
 import { insertPresetLine } from "@/lib/management-service-presets";
 
@@ -636,12 +637,6 @@ function DocumentDetail({
       m.mutate(status);
   }
   const isInvoice = doc.document_type === "invoice";
-  const displayStatus =
-    isInvoice && doc.status === "issued" && balance === 0
-      ? "paid"
-      : isInvoice && doc.status === "issued" && paid > 0
-        ? "partially paid"
-        : doc.status;
   return (
     <section className={card + " grid gap-4"}>
       <div className="flex flex-wrap justify-between gap-2 print:hidden">
@@ -652,93 +647,7 @@ function DocumentDetail({
           <Printer size={16} /> Print / PDF
         </button>
       </div>
-      <div className="billing-printable grid gap-5">
-        <style>{`@media print { body * { visibility:hidden!important; } .billing-printable,.billing-printable * { visibility:visible!important; } .billing-printable { position:absolute; left:0; top:0; width:100%; padding:20px; color:#000; background:#fff; } .billing-printable tr { break-inside:avoid; } .billing-printable { font-size:12pt; } }`}</style>
-        <div className="border-b border-border pb-4 flex flex-wrap justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-ink/70">Prestige Shine Auto Detailing</p>
-            <h2 className="text-2xl font-bold capitalize">
-              {doc.document_type} {doc.document_number}
-            </h2>
-            <p className="text-xs text-red-700 font-bold">
-              LOCAL TEST DOCUMENT — NOT FOR CUSTOMER USE
-            </p>
-          </div>
-          <div className="text-right text-sm">
-            <p className="font-bold capitalize">{displayStatus}</p>
-            <p>
-              {doc.issued_at ? "Issued " : "Created "}
-              <DateText value={doc.issued_at ?? doc.created_at} />
-            </p>
-            {doc.due_date && (
-              <p>
-                {isInvoice ? "Due" : "Valid until"} {doc.due_date}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-3 text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground">Bill to</p>
-            <p className="font-semibold break-words">{doc.bill_to_name}</p>
-            <p className="break-words">{doc.bill_to_email}</p>
-            <p>{doc.bill_to_phone}</p>
-          </div>
-          {doc.vehicle_label && (
-            <div>
-              <p className="text-xs text-muted-foreground">Vehicle</p>
-              <p>{doc.vehicle_label}</p>
-            </div>
-          )}
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="border-b border-border text-xs text-muted-foreground">
-              <tr>
-                <th className="py-2">Service / item</th>
-                <th className="px-2 text-right">Qty</th>
-                <th className="px-2 text-right">Unit</th>
-                <th className="text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {doc.items.map((x, i) => (
-                <tr key={i} className="border-b border-border">
-                  <td className="py-3 break-words">{x.description}</td>
-                  <td className="px-2 text-right">{x.quantity}</td>
-                  <td className="px-2 text-right">{cad(x.unit_cents)}</td>
-                  <td className="text-right">{cad(x.quantity * x.unit_cents)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <Totals
-          subtotal={doc.subtotal_cents}
-          discount={doc.discount_cents}
-          tax={doc.tax_cents}
-          total={doc.total_cents}
-          rate={doc.tax_bps}
-        />
-        {isInvoice && doc.status === "issued" && (
-          <div className="ml-auto w-full max-w-xs grid gap-2 text-sm tabular-nums">
-            <div className="flex justify-between">
-              <span>Received</span>
-              <span>{cad(paid)}</span>
-            </div>
-            <div className="flex justify-between font-bold border-t border-border pt-2">
-              <span>Balance due</span>
-              <span>{cad(balance)}</span>
-            </div>
-          </div>
-        )}
-        {doc.notes && (
-          <div className="text-sm">
-            <p className="font-semibold">Terms / notes</p>
-            <p className="whitespace-pre-wrap break-words">{doc.notes}</p>
-          </div>
-        )}
-      </div>
+      <BillingDocumentPreview doc={doc} paid={paid} balance={balance} />
       <ErrorLine error={q.error ?? m.error ?? c.error ?? r.error} />
       <div className="flex flex-wrap gap-2 border-t border-border pt-4">
         {doc.status === "draft" && (
