@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { AvailabilityWorkspace } from "./AvailabilityWorkspace";
 import { ExpensesWorkspace } from "./ExpensesWorkspace";
 import { BillingWorkspace } from "./BillingWorkspace";
 import { OverviewWorkspace } from "./OverviewWorkspace";
@@ -8,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   CalendarDays,
+  CalendarCheck,
   LayoutDashboard,
   Car,
   ChevronLeft,
@@ -856,9 +858,9 @@ export function ManagementWorkspace({
   openEnquiries?: () => void;
 }) {
   const list = useServerFn(managementCustomers);
-  const [mode, setMode] = useState<"overview" | "customers" | "calendar" | "billing" | "expenses">(
-    initialCustomer ? "customers" : "overview",
-  );
+  const [mode, setMode] = useState<
+    "overview" | "customers" | "calendar" | "billing" | "expenses" | "availability"
+  >(initialCustomer ? "customers" : "overview");
   const [billingDocument, setBillingDocument] = useState<string>();
   const [billingCreate, setBillingCreate] = useState<{
     type: DocumentType;
@@ -906,6 +908,13 @@ export function ManagementWorkspace({
           onClick={() => setMode("calendar")}
         >
           <CalendarDays size={16} /> Schedule
+        </button>
+        <button
+          className={mode === "availability" ? primary : secondary}
+          aria-pressed={mode === "availability"}
+          onClick={() => setMode("availability")}
+        >
+          <CalendarCheck size={16} /> Availability
         </button>
         <button
           className={mode === "billing" ? primary : secondary}
@@ -978,6 +987,8 @@ export function ManagementWorkspace({
               : undefined
           }
         />
+      ) : mode === "availability" ? (
+        <AvailabilityWorkspace userId={userId} />
       ) : mode === "expenses" ? (
         <ExpensesWorkspace userId={userId} />
       ) : mode === "calendar" ? (
