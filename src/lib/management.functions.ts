@@ -26,8 +26,18 @@ async function dbFor(context: Context) {
   // Same user-scoped client and JWT; only the schema typing is extended.
   return context.supabase as unknown as SupabaseClient<ManagementDatabase>;
 }
-function check(error: { code?: string } | null) {
+function check(error: { code?: string; message?: string } | null) {
   if (!error) return;
+  if (
+    error.code === "23514" &&
+    [
+      "No availability saved for this date. Import and review the month first.",
+      "This date is unavailable. Choose an open date or review your availability.",
+      "The reservation is outside the saved availability hours.",
+      "Reservation is too long for this calendar",
+    ].includes(error.message ?? "")
+  )
+    throw new Error(error.message);
   if (error.code === "23P01")
     throw new Error("This appointment overlaps an existing booking. Choose another time.");
   if (error.code === "23505")

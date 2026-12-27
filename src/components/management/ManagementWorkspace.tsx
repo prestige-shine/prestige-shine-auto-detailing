@@ -452,7 +452,8 @@ function BookingForm({
         />
       </Field>
       <p className="text-xs text-muted-foreground">
-        Enter reserved working time in Miramichi (Atlantic time), not just drop-off time.
+        Enter reserved working time in Miramichi (Atlantic time), not just drop-off time. New or
+        moved bookings must fit saved availability; open or adjust dates in Availability first.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Starts">

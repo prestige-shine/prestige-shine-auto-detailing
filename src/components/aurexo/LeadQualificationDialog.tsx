@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { publicBookingWindows } from "@/lib/public-booking.functions";
+import { localBookingPreview, localWebsiteHost, requestTimes } from "@/lib/public-booking-data";
+import { CustomerBookingAvailability } from "./CustomerBookingAvailability";
 import {
   X,
   ArrowLeft,
@@ -34,17 +38,11 @@ import {
   TIME_SLOTS,
   type LeadSubmission,
 } from "@/lib/leads";
-import {
-  getLeadPhotoUploadErrorMessage,
-  LeadPhotoUploadError,
-} from "@/lib/photo-upload";
+import { getLeadPhotoUploadErrorMessage, LeadPhotoUploadError } from "@/lib/photo-upload";
 import { FullDetailPriceList } from "@/components/aurexo/FullDetailPriceList";
 import { QuoteUploadSession } from "@/lib/quote-upload-session";
 import type { ChristmasCeramicPromotionQuoteContext } from "@/lib/christmas-ceramic-promotion";
-import {
-  sendLeadNotification,
-  sendCustomerConfirmation,
-} from "@/lib/emailjs";
+import { sendLeadNotification, sendCustomerConfirmation } from "@/lib/emailjs";
 import { reportLeadNotification, signLeadPhotos } from "@/lib/leads.functions";
 import {
   calculateEstimate,
@@ -162,7 +160,7 @@ const SERVICE_ICONS = {
   "Engine Bay Detail": Wrench,
   "Headlight Restoration": Wrench,
   "Maintenance Detail": Layers,
-  "Other": Wrench,
+  Other: Wrench,
 };
 
 export function LeadQualificationDialog({
@@ -172,15 +170,14 @@ export function LeadQualificationDialog({
   presetAddonKeys,
   promotion,
 }: Props) {
+  const loadBookingWindows = useServerFn(publicBookingWindows);
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<null | { id: string }>(null);
   const [uploadingCount, setUploadingCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [uploadSession] = useState(
-    () => new QuoteUploadSession(setUploadingCount),
-  );
+  const [uploadSession] = useState(() => new QuoteUploadSession(setUploadingCount));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -227,11 +224,7 @@ export function LeadQualificationDialog({
   const canProceed = useMemo(() => {
     switch (step) {
       case 1:
-        return (
-          form.full_name.trim() &&
-          form.phone.trim() &&
-          /.+@.+\..+/.test(form.email)
-        );
+        return form.full_name.trim() && form.phone.trim() && /.+@.+\..+/.test(form.email);
 
       case 2:
         return (
@@ -255,10 +248,7 @@ export function LeadQualificationDialog({
 
       case 6:
         return (
-          form.preferred_date &&
-          form.preferred_time &&
-          form.timeline &&
-          form.schedule_flexible
+          form.preferred_date && form.preferred_time && form.timeline && form.schedule_flexible
         );
 
       case 7:
@@ -287,9 +277,7 @@ export function LeadQualificationDialog({
   const toggleAddon = (key: string) => {
     setForm((f) => ({
       ...f,
-      addons: f.addons.includes(key)
-        ? f.addons.filter((a) => a !== key)
-        : [...f.addons, key],
+      addons: f.addons.includes(key) ? f.addons.filter((a) => a !== key) : [...f.addons, key],
     }));
   };
 
@@ -311,6 +299,10 @@ export function LeadQualificationDialog({
     const list = Array.from(files);
 
     if (!open || list.length === 0) return;
+    if (localWebsiteHost() || localBookingPreview()) {
+      setError("Local booking preview: skip photo uploads. Use fictional test details only.");
+      return;
+    }
 
     const sessionId = uploadSession.getCurrentSessionId();
     if (sessionId === null) return;
@@ -340,16 +332,8 @@ export function LeadQualificationDialog({
           }));
         },
         (error: unknown) => {
-          if (
-            import.meta.env.DEV &&
-            error instanceof LeadPhotoUploadError &&
-            error.originalError
-          ) {
-            console.error(
-              "Lead photo upload failed",
-              error.code,
-              error.originalError,
-            );
+          if (import.meta.env.DEV && error instanceof LeadPhotoUploadError && error.originalError) {
+            console.error("Lead photo upload failed", error.code, error.originalError);
           }
           const message = getLeadPhotoUploadErrorMessage(error);
           setError((current) => {
@@ -400,22 +384,28 @@ export function LeadQualificationDialog({
       const services = [
         ...form.services.map((key) => {
           const label =
-            SERVICE_OPTIONS.find((service) => service.key === key)?.label ??
-            serviceLabel(key);
+            SERVICE_OPTIONS.find((service) => service.key === key)?.label ?? serviceLabel(key);
 
           return promotion?.serviceKey === key
             ? `${promotion.promotionName} — ${label} (promotional starting price ${formatPrice(promotion.promotionalStartingPrice)} CAD)`
             : label;
         }),
-        ...form.addons.map(
-          (k) => ADDON_OPTIONS.find((a) => a.key === k)?.label ?? k,
-        ),
+        ...form.addons.map((k) => ADDON_OPTIONS.find((a) => a.key === k)?.label ?? k),
       ];
 
       const sizeLabel = form.vehicle_size
         ? (VEHICLE_SIZES.find((v) => v.key === form.vehicle_size)?.label ?? "")
         : "";
 
+      const local = localBookingPreview();
+      if (localWebsiteHost() && !local) {
+        throw new Error(
+          "The local website must use the isolated test database. No enquiry was sent.",
+        );
+      }
+      if (local && !form.email.trim().toLowerCase().endsWith("@example.invalid")) {
+        throw new Error("Local test only: use a fictional email ending in @example.invalid.");
+      }
       const payload: LeadSubmission = {
         full_name: form.full_name.trim(),
         phone: form.phone.trim(),
@@ -425,25 +415,36 @@ export function LeadQualificationDialog({
         vehicle_year: form.vehicle_year.trim() || null,
         vehicle_color: form.vehicle_color.trim() || null,
         services,
-        other_service: form.services.includes("other")
-          ? form.other_service.trim()
-          : null,
+        other_service: form.services.includes("other") ? form.other_service.trim() : null,
         conditions: [...form.conditions],
         condition_notes: form.condition_notes.trim() || null,
         photo_urls: form.photos.map((p) => p.path),
         preferred_date: form.preferred_date || null,
         preferred_time: form.preferred_time || null,
         timeline: form.timeline || null,
-        schedule_flexible:
-          form.schedule_flexible === ""
-            ? null
-            : form.schedule_flexible === "yes",
-        source: "lead-qualifier",
+        schedule_flexible: form.schedule_flexible === "" ? null : form.schedule_flexible === "yes",
+        source: local ? "local-test" : "lead-qualifier",
       };
+
+      if (local) {
+        const fresh = await loadBookingWindows({
+          data: { from: form.preferred_date, days: 1, minimum: 30 },
+        });
+        if (
+          !fresh.enabled ||
+          !requestTimes(fresh.windows, form.preferred_date).includes(form.preferred_time)
+        ) {
+          throw new Error(
+            "This date or time is no longer available. Return to scheduling and choose another.",
+          );
+        }
+      }
 
       const result = await submitLead(payload);
 
       setSubmitted({ id: result.id });
+      // Isolated local testing must not send any real email or external lead notifications.
+      if (local) return;
 
       // Supabase save succeeded, now notify via EmailJS.
       // Email failures never block or fake successful submission.
@@ -473,17 +474,14 @@ export function LeadQualificationDialog({
           other_service: sanitizeEmailValue(payload.other_service),
           vehicle_condition: sanitizeEmailValue([
             ...payload.conditions,
-            ...(payload.condition_notes
-              ? [payload.condition_notes]
-              : []),
+            ...(payload.condition_notes ? [payload.condition_notes] : []),
           ]),
           vehicle_size: sanitizeEmailValue(sizeLabel),
           preferred_date: sanitizeEmailValue(payload.preferred_date),
           preferred_time: sanitizeEmailValue(payload.preferred_time),
           timeline: sanitizeEmailValue(payload.timeline),
           schedule_flexible: sanitizeEmailValue(
-            payload.schedule_flexible === null ||
-              payload.schedule_flexible === undefined
+            payload.schedule_flexible === null || payload.schedule_flexible === undefined
               ? "None"
               : payload.schedule_flexible
                 ? "Yes"
@@ -547,9 +545,7 @@ export function LeadQualificationDialog({
                 Prestige Shine
               </p>
 
-              <p className="text-[11px] text-muted-foreground">
-                Vehicle assessment
-              </p>
+              <p className="text-[11px] text-muted-foreground">Vehicle assessment</p>
             </div>
           </div>
 
@@ -566,16 +562,11 @@ export function LeadQualificationDialog({
         {!submitted && (
           <div className="px-4 pt-4 sm:px-8">
             <div className="flex items-center justify-between text-xs">
-              <span
-                className="font-semibold"
-                style={{ color: BRAND_DARK }}
-              >
+              <span className="font-semibold" style={{ color: BRAND_DARK }}>
                 Step {step} of {totalSteps}
               </span>
 
-              <span className="text-muted-foreground">
-                {STEP_TITLES[step - 1]}
-              </span>
+              <span className="text-muted-foreground">{STEP_TITLES[step - 1]}</span>
             </div>
 
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/5">
@@ -591,22 +582,15 @@ export function LeadQualificationDialog({
         )}
 
         {/* Body */}
-        <div
-          ref={scrollRef}
-          className="flex-1 overflow-y-auto px-4 py-6 sm:px-8"
-        >
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           {submitted ? (
-            <SuccessView onClose={closeDialog} />
+            <SuccessView onClose={closeDialog} local={localBookingPreview()} />
           ) : (
-            <div
-              key={step}
-              className="animate-in fade-in slide-in-from-bottom-2 duration-300"
-            >
+            <div key={step} className="animate-in fade-in slide-in-from-bottom-2 duration-300">
               {promotion && form.services.includes(promotion.serviceKey) && (
                 <aside className="mb-5 rounded-2xl border border-brand/30 bg-brand/5 p-4">
                   <p className="text-sm font-extrabold text-ink">
-                    {promotion.promotionName} —{" "}
-                    {serviceLabel(promotion.serviceKey)}
+                    {promotion.promotionName} — {serviceLabel(promotion.serviceKey)}
                   </p>
                   <p className="mt-1 text-sm font-semibold text-ink">
                     Limited-Time Christmas Offer price:{" "}
@@ -614,26 +598,15 @@ export function LeadQualificationDialog({
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                     Book by {promotion.bookingDeadline} for installation in{" "}
-                    {promotion.installationWindow}. A{" "}
-                    {formatPrice(promotion.depositAmount)} CAD deposit secures
-                    the appointment and is applied to the final balance.
+                    {promotion.installationWindow}. A {formatPrice(promotion.depositAmount)} CAD
+                    deposit secures the appointment and is applied to the final balance.
                   </p>
                 </aside>
               )}
 
-              {step === 1 && (
-                <StepCustomer
-                  form={form}
-                  setForm={setForm}
-                />
-              )}
+              {step === 1 && <StepCustomer form={form} setForm={setForm} />}
 
-              {step === 2 && (
-                <StepVehicle
-                  form={form}
-                  setForm={setForm}
-                />
-              )}
+              {step === 2 && <StepVehicle form={form} setForm={setForm} />}
 
               {step === 3 && (
                 <StepServices
@@ -645,11 +618,7 @@ export function LeadQualificationDialog({
               )}
 
               {step === 4 && (
-                <StepCondition
-                  form={form}
-                  setForm={setForm}
-                  toggleCondition={toggleCondition}
-                />
+                <StepCondition form={form} setForm={setForm} toggleCondition={toggleCondition} />
               )}
 
               {step === 5 && (
@@ -662,21 +631,11 @@ export function LeadQualificationDialog({
                 />
               )}
 
-              {step === 6 && (
-                <StepScheduling
-                  form={form}
-                  setForm={setForm}
-                />
-              )}
+              {step === 6 && <StepScheduling form={form} setForm={setForm} />}
 
               {step === 7 && <StepPricing />}
 
-              {step === 8 && (
-                <StepReview
-                  form={form}
-                  goTo={setStep}
-                />
-              )}
+              {step === 8 && <StepReview form={form} goTo={setStep} />}
 
               {step === 9 && (
                 <StepEstimate
@@ -702,9 +661,7 @@ export function LeadQualificationDialog({
           <div className="flex items-center justify-between gap-3 border-t border-black/5 bg-white px-4 py-3 sm:px-6">
             <button
               type="button"
-              onClick={() =>
-                setStep((s) => Math.max(1, s - 1))
-              }
+              onClick={() => setStep((s) => Math.max(1, s - 1))}
               disabled={step === 1 || submitting}
               className="inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold text-ink disabled:opacity-30"
             >
@@ -715,15 +672,11 @@ export function LeadQualificationDialog({
             <button
               type="button"
               disabled={!canProceed}
-              onClick={() =>
-                setStep((s) => Math.min(totalSteps, s + 1))
-              }
+              onClick={() => setStep((s) => Math.min(totalSteps, s + 1))}
               className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg transition disabled:opacity-40"
               style={{ backgroundColor: BRAND }}
             >
-              {uploadingCount > 0 && step === 5
-                ? "Uploading…"
-                : "Continue"}
+              {uploadingCount > 0 && step === 5 ? "Uploading…" : "Continue"}
 
               <ArrowRight className="h-4 w-4" />
             </button>
@@ -736,33 +689,16 @@ export function LeadQualificationDialog({
 
 /* ---------------- Step components ---------------- */
 
-function SectionHead({
-  eyebrow,
-  title,
-  sub,
-}: {
-  eyebrow: string;
-  title: string;
-  sub?: string;
-}) {
+function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
   return (
     <div className="mb-6">
-      <p
-        className="text-xs font-bold uppercase tracking-wider"
-        style={{ color: BRAND_DARK }}
-      >
+      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: BRAND_DARK }}>
         {eyebrow}
       </p>
 
-      <h3 className="mt-1 text-2xl font-extrabold text-ink sm:text-3xl">
-        {title}
-      </h3>
+      <h3 className="mt-1 text-2xl font-extrabold text-ink sm:text-3xl">{title}</h3>
 
-      {sub && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {sub}
-        </p>
-      )}
+      {sub && <p className="mt-2 text-sm text-muted-foreground">{sub}</p>}
     </div>
   );
 }
@@ -791,13 +727,7 @@ function Field({
 const inputClass =
   "w-full rounded-2xl border border-black/10 bg-white px-4 py-3.5 text-[15px] text-ink outline-none transition focus:border-[color:var(--brand-dark)] focus:ring-2 focus:ring-[color:var(--brand)]/20";
 
-function StepCustomer({
-  form,
-  setForm,
-}: {
-  form: FormState;
-  setForm: (f: FormState) => void;
-}) {
+function StepCustomer({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
   return (
     <div
       style={{
@@ -812,10 +742,7 @@ function StepCustomer({
       />
 
       <div className="grid gap-4">
-        <Field
-          icon={<User className="h-3.5 w-3.5" />}
-          label="Full Name"
-        >
+        <Field icon={<User className="h-3.5 w-3.5" />} label="Full Name">
           <input
             className={inputClass}
             placeholder="Jane Ahmed"
@@ -829,10 +756,7 @@ function StepCustomer({
           />
         </Field>
 
-        <Field
-          icon={<Phone className="h-3.5 w-3.5" />}
-          label="Phone Number"
-        >
+        <Field icon={<Phone className="h-3.5 w-3.5" />} label="Phone Number">
           <input
             type="tel"
             className={inputClass}
@@ -847,10 +771,7 @@ function StepCustomer({
           />
         </Field>
 
-        <Field
-          icon={<Mail className="h-3.5 w-3.5" />}
-          label="Email Address"
-        >
+        <Field icon={<Mail className="h-3.5 w-3.5" />} label="Email Address">
           <input
             type="email"
             className={inputClass}
@@ -869,13 +790,7 @@ function StepCustomer({
   );
 }
 
-function StepVehicle({
-  form,
-  setForm,
-}: {
-  form: FormState;
-  setForm: (f: FormState) => void;
-}) {
+function StepVehicle({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
   return (
     <div
       style={{
@@ -890,10 +805,7 @@ function StepVehicle({
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          icon={<Car className="h-3.5 w-3.5" />}
-          label="Make"
-        >
+        <Field icon={<Car className="h-3.5 w-3.5" />} label="Make">
           <input
             className={inputClass}
             placeholder="Toyota"
@@ -907,10 +819,7 @@ function StepVehicle({
           />
         </Field>
 
-        <Field
-          icon={<Car className="h-3.5 w-3.5" />}
-          label="Model"
-        >
+        <Field icon={<Car className="h-3.5 w-3.5" />} label="Model">
           <input
             className={inputClass}
             placeholder="Corolla"
@@ -924,10 +833,7 @@ function StepVehicle({
           />
         </Field>
 
-        <Field
-          icon={<CalendarIcon className="h-3.5 w-3.5" />}
-          label="Year"
-        >
+        <Field icon={<CalendarIcon className="h-3.5 w-3.5" />} label="Year">
           <input
             className={inputClass}
             placeholder="2022"
@@ -941,10 +847,7 @@ function StepVehicle({
           />
         </Field>
 
-        <Field
-          icon={<Palette className="h-3.5 w-3.5" />}
-          label="Color"
-        >
+        <Field icon={<Palette className="h-3.5 w-3.5" />} label="Color">
           <input
             className={inputClass}
             placeholder="Pearl White"
@@ -960,10 +863,7 @@ function StepVehicle({
       </div>
 
       <div className="mt-6">
-        <Field
-          icon={<Car className="h-3.5 w-3.5" />}
-          label="Vehicle Size"
-        >
+        <Field icon={<Car className="h-3.5 w-3.5" />} label="Vehicle Size">
           <select
             className={inputClass}
             value={form.vehicle_size}
@@ -985,16 +885,13 @@ function StepVehicle({
         </Field>
 
         <div className="mt-4 rounded-2xl border border-black/10 bg-black/[0.02] p-4">
-          <p
-            className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: BRAND_DARK }}
-          >
+          <p className="text-xs font-bold uppercase tracking-wider" style={{ color: BRAND_DARK }}>
             Full Detail Vehicle Size Guide
           </p>
 
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            These starting prices apply only to combined Full Interior &amp;
-            Exterior Detailing. Other services are priced separately.
+            These starting prices apply only to combined Full Interior &amp; Exterior Detailing.
+            Other services are priced separately.
           </p>
 
           <div className="mt-2">
@@ -1033,10 +930,7 @@ function StepServices({
         {SERVICE_OPTIONS.map((s) => {
           const selected = form.services.includes(s.key);
 
-          const ServiceIcon =
-            SERVICE_ICONS[
-              s.label as keyof typeof SERVICE_ICONS
-            ] ?? Wrench;
+          const ServiceIcon = SERVICE_ICONS[s.label as keyof typeof SERVICE_ICONS] ?? Wrench;
 
           return (
             <button
@@ -1045,36 +939,24 @@ function StepServices({
               onClick={() => toggleService(s.key)}
               className="group relative flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition"
               style={{
-                borderColor: selected
-                  ? BRAND
-                  : "rgba(0,0,0,0.08)",
-                background: selected
-                  ? "rgba(0,102,255,0.06)"
-                  : "white",
+                borderColor: selected ? BRAND : "rgba(0,0,0,0.08)",
+                background: selected ? "rgba(0,102,255,0.06)" : "white",
               }}
             >
               <div
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
                 style={{
-                  backgroundColor: selected
-                    ? BRAND
-                    : "rgba(0,0,0,0.04)",
-                  color: selected
-                    ? "white"
-                    : BRAND_DARK,
+                  backgroundColor: selected ? BRAND : "rgba(0,0,0,0.04)",
+                  color: selected ? "white" : BRAND_DARK,
                 }}
               >
                 <ServiceIcon className="h-5 w-5" />
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-ink">
-                  {s.label}
-                </p>
+                <p className="text-sm font-bold text-ink">{s.label}</p>
 
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {s.desc}
-                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{s.desc}</p>
               </div>
 
               {selected && (
@@ -1082,10 +964,7 @@ function StepServices({
                   className="absolute right-3 top-3 grid h-5 w-5 place-items-center rounded-full"
                   style={{ backgroundColor: BRAND }}
                 >
-                  <Check
-                    className="h-3 w-3 text-white"
-                    strokeWidth={3}
-                  />
+                  <Check className="h-3 w-3 text-white" strokeWidth={3} />
                 </div>
               )}
             </button>
@@ -1112,9 +991,7 @@ function StepServices({
       )}
 
       <div className="mt-8">
-        <p className="text-xs font-bold uppercase tracking-wider text-brand">
-          Optional Add-ons
-        </p>
+        <p className="text-xs font-bold uppercase tracking-wider text-brand">Optional Add-ons</p>
 
         <p className="mt-1 text-sm text-muted-foreground">
           Enhance your selected service with any of these optional extras.
@@ -1131,23 +1008,15 @@ function StepServices({
                 onClick={() => toggleAddon(addon.key)}
                 className="relative flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition"
                 style={{
-                  borderColor: selected
-                    ? BRAND
-                    : "rgba(0,0,0,0.08)",
-                  background: selected
-                    ? "rgba(0,102,255,0.06)"
-                    : "white",
+                  borderColor: selected ? BRAND : "rgba(0,0,0,0.08)",
+                  background: selected ? "rgba(0,102,255,0.06)" : "white",
                 }}
               >
                 <div
                   className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
                   style={{
-                    backgroundColor: selected
-                      ? BRAND
-                      : "rgba(0,0,0,0.04)",
-                    color: selected
-                      ? "white"
-                      : BRAND_DARK,
+                    backgroundColor: selected ? BRAND : "rgba(0,0,0,0.04)",
+                    color: selected ? "white" : BRAND_DARK,
                   }}
                 >
                   <Plus className="h-5 w-5" />
@@ -1155,19 +1024,13 @@ function StepServices({
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-ink">
-                      {addon.label}
-                    </p>
+                    <p className="text-sm font-bold text-ink">{addon.label}</p>
 
-                    <span className="shrink-0 text-xs font-bold text-brand">
-                      ${addon.price}
-                    </span>
+                    <span className="shrink-0 text-xs font-bold text-brand">${addon.price}</span>
                   </div>
 
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {selected
-                      ? "Added to your estimate"
-                      : "Optional add-on"}
+                    {selected ? "Added to your estimate" : "Optional add-on"}
                   </p>
                 </div>
 
@@ -1176,10 +1039,7 @@ function StepServices({
                     className="absolute right-3 top-3 grid h-5 w-5 place-items-center rounded-full"
                     style={{ backgroundColor: BRAND }}
                   >
-                    <Check
-                      className="h-3 w-3 text-white"
-                      strokeWidth={3}
-                    />
+                    <Check className="h-3 w-3 text-white" strokeWidth={3} />
                   </div>
                 )}
               </button>
@@ -1219,15 +1079,9 @@ function StepCondition({
               onClick={() => toggleCondition(c)}
               className="flex items-center justify-between rounded-2xl border-2 px-3.5 py-3 text-left text-xs font-semibold transition sm:text-sm"
               style={{
-                borderColor: selected
-                  ? BRAND
-                  : "rgba(0,0,0,0.08)",
-                background: selected
-                  ? "rgba(0,102,255,0.08)"
-                  : "white",
-                color: selected
-                  ? BRAND_DARK
-                  : "#0b0f17",
+                borderColor: selected ? BRAND : "rgba(0,0,0,0.08)",
+                background: selected ? "rgba(0,102,255,0.08)" : "white",
+                color: selected ? BRAND_DARK : "#0b0f17",
               }}
             >
               <span>{c}</span>
@@ -1235,20 +1089,11 @@ function StepCondition({
               <span
                 className="ml-2 grid h-4 w-4 shrink-0 place-items-center rounded-full border-2"
                 style={{
-                  borderColor: selected
-                    ? BRAND
-                    : "rgba(0,0,0,0.15)",
-                  backgroundColor: selected
-                    ? BRAND
-                    : "transparent",
+                  borderColor: selected ? BRAND : "rgba(0,0,0,0.15)",
+                  backgroundColor: selected ? BRAND : "transparent",
                 }}
               >
-                {selected && (
-                  <Check
-                    className="h-2.5 w-2.5 text-white"
-                    strokeWidth={4}
-                  />
-                )}
+                {selected && <Check className="h-2.5 w-2.5 text-white" strokeWidth={4} />}
               </span>
             </button>
           );
@@ -1313,11 +1158,8 @@ function StepPhotos({
         <div className="mb-3 mt-5">
           <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink/70">
             Uploaded ({form.photos.length})
-
             {uploadingCount > 0 && (
-              <span className="ml-2 text-muted-foreground">
-                · {uploadingCount} uploading…
-              </span>
+              <span className="ml-2 text-muted-foreground">· {uploadingCount} uploading…</span>
             )}
           </p>
 
@@ -1327,11 +1169,7 @@ function StepPhotos({
                 key={p.path}
                 className="group relative aspect-square overflow-hidden rounded-xl border border-black/10"
               >
-                <img
-                  src={p.previewUrl}
-                  alt={p.name}
-                  className="h-full w-full object-cover"
-                />
+                <img src={p.previewUrl} alt={p.name} className="h-full w-full object-cover" />
 
                 <button
                   onClick={() => removePhoto(p.path)}
@@ -1372,12 +1210,8 @@ function StepPhotos({
         }}
         className="rounded-3xl border-2 border-dashed p-8 text-center transition"
         style={{
-          borderColor: dragOver
-            ? BRAND
-            : "rgba(0,0,0,0.15)",
-          background: dragOver
-            ? "rgba(0,102,255,0.06)"
-            : "rgba(0,0,0,0.02)",
+          borderColor: dragOver ? BRAND : "rgba(0,0,0,0.15)",
+          background: dragOver ? "rgba(0,102,255,0.06)" : "rgba(0,0,0,0.02)",
         }}
       >
         <div
@@ -1387,13 +1221,9 @@ function StepPhotos({
           <Upload className="h-6 w-6 text-white" />
         </div>
 
-        <p className="mt-4 text-base font-bold text-ink">
-          Drag & drop photos here
-        </p>
+        <p className="mt-4 text-base font-bold text-ink">Drag & drop photos here</p>
 
-        <p className="mt-1 text-xs text-muted-foreground">
-          or
-        </p>
+        <p className="mt-1 text-xs text-muted-foreground">or</p>
 
         <button
           type="button"
@@ -1410,9 +1240,7 @@ function StepPhotos({
           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           multiple
           className="hidden"
-          onChange={(e) =>
-            e.target.files && handleFiles(e.target.files)
-          }
+          onChange={(e) => e.target.files && handleFiles(e.target.files)}
         />
 
         <p className="mt-3 text-[11px] text-muted-foreground">
@@ -1421,9 +1249,7 @@ function StepPhotos({
       </div>
 
       <div className="mt-4 rounded-2xl bg-black/[0.02] p-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-ink/70">
-          Recommended photos
-        </p>
+        <p className="text-xs font-bold uppercase tracking-wider text-ink/70">Recommended photos</p>
 
         <div className="mt-2 flex flex-wrap gap-1.5">
           {RECOMMENDED_PHOTOS.map((p) => (
@@ -1440,13 +1266,7 @@ function StepPhotos({
   );
 }
 
-function StepScheduling({
-  form,
-  setForm,
-}: {
-  form: FormState;
-  setForm: (f: FormState) => void;
-}) {
+function StepScheduling({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
   const today = new Date().toISOString().split("T")[0];
 
   return (
@@ -1456,54 +1276,55 @@ function StepScheduling({
         ["--brand-dark" as any]: BRAND_DARK,
       }}
     >
-      <SectionHead
-        eyebrow="Scheduling"
-        title="When would you like it done?"
-      />
+      <SectionHead eyebrow="Scheduling" title="When would you like it done?" />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          icon={<CalendarIcon className="h-3.5 w-3.5" />}
-          label="Preferred Date"
-        >
-          <input
-            type="date"
-            min={today}
-            className={inputClass}
-            value={form.preferred_date}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                preferred_date: e.target.value,
-              })
-            }
-          />
-        </Field>
+      {localBookingPreview() ? (
+        <CustomerBookingAvailability
+          date={form.preferred_date}
+          time={form.preferred_time}
+          onPick={(preferred_date, preferred_time) =>
+            setForm({ ...form, preferred_date, preferred_time })
+          }
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field icon={<CalendarIcon className="h-3.5 w-3.5" />} label="Preferred Date">
+            <input
+              type="date"
+              min={today}
+              className={inputClass}
+              value={form.preferred_date}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  preferred_date: e.target.value,
+                })
+              }
+            />
+          </Field>
 
-        <Field
-          icon={<Clock className="h-3.5 w-3.5" />}
-          label="Preferred Time"
-        >
-          <select
-            className={inputClass}
-            value={form.preferred_time}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                preferred_time: e.target.value,
-              })
-            }
-          >
-            <option value="">Select a time…</option>
+          <Field icon={<Clock className="h-3.5 w-3.5" />} label="Preferred Time">
+            <select
+              className={inputClass}
+              value={form.preferred_time}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  preferred_time: e.target.value,
+                })
+              }
+            >
+              <option value="">Select a time…</option>
 
-            {TIME_SLOTS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
+              {TIME_SLOTS.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      )}
 
       <div className="mt-6">
         <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink/70">
@@ -1526,15 +1347,9 @@ function StepScheduling({
                 }
                 className="rounded-2xl border-2 px-4 py-3 text-left text-sm font-semibold transition"
                 style={{
-                  borderColor: selected
-                    ? BRAND
-                    : "rgba(0,0,0,0.08)",
-                  background: selected
-                    ? "rgba(0,102,255,0.08)"
-                    : "white",
-                  color: selected
-                    ? BRAND_DARK
-                    : "#0b0f17",
+                  borderColor: selected ? BRAND : "rgba(0,0,0,0.08)",
+                  background: selected ? "rgba(0,102,255,0.08)" : "white",
+                  color: selected ? BRAND_DARK : "#0b0f17",
                 }}
               >
                 {t}
@@ -1565,15 +1380,9 @@ function StepScheduling({
                 }
                 className="flex-1 rounded-2xl border-2 px-4 py-3 text-sm font-bold uppercase tracking-wider transition"
                 style={{
-                  borderColor: selected
-                    ? BRAND
-                    : "rgba(0,0,0,0.08)",
-                  background: selected
-                    ? BRAND
-                    : "white",
-                  color: selected
-                    ? "white"
-                    : BRAND_DARK,
+                  borderColor: selected ? BRAND : "rgba(0,0,0,0.08)",
+                  background: selected ? BRAND : "white",
+                  color: selected ? "white" : BRAND_DARK,
                 }}
               >
                 {v}
@@ -1589,17 +1398,13 @@ function StepScheduling({
 function StepPricing() {
   return (
     <div>
-      <SectionHead
-        eyebrow="Important"
-        title="A quick note on pricing"
-      />
+      <SectionHead eyebrow="Important" title="A quick note on pricing" />
 
       <div
         className="rounded-3xl border-2 p-6"
         style={{
           borderColor: BRAND,
-          background:
-            "linear-gradient(135deg, rgba(0,102,255,0.08), rgba(0,102,255,0.02))",
+          background: "linear-gradient(135deg, rgba(0,102,255,0.08), rgba(0,102,255,0.02))",
         }}
       >
         <div className="flex items-start gap-3">
@@ -1616,31 +1421,23 @@ function StepPricing() {
             </h4>
 
             <p className="mt-2 text-sm leading-relaxed text-ink/80">
-              {PRICING_CONFIG.notes.estimate} Excessive pet hair,
-              staining, heavy soiling, or unusually neglected vehicles
-              may cost more. Paint enhancement and correction pricing
-              also depends on paint condition, so a photo assessment
-              or in-person inspection may be required.
+              {PRICING_CONFIG.notes.estimate} Excessive pet hair, staining, heavy soiling, or
+              unusually neglected vehicles may cost more. Paint enhancement and correction pricing
+              also depends on paint condition, so a photo assessment or in-person inspection may be
+              required.
             </p>
           </div>
         </div>
       </div>
 
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        By continuing you agree to be contacted by Prestige Shine Auto
-        about your enquiry.
+        By continuing you agree to be contacted by Prestige Shine Auto about your enquiry.
       </p>
     </div>
   );
 }
 
-function StepReview({
-  form,
-  goTo,
-}: {
-  form: FormState;
-  goTo: (n: number) => void;
-}) {
+function StepReview({ form, goTo }: { form: FormState; goTo: (n: number) => void }) {
   const rows: {
     title: string;
     step: number;
@@ -1666,21 +1463,13 @@ function StepReview({
       content: (
         <>
           <p>
-            {[
-              form.vehicle_year,
-              form.vehicle_color,
-              form.vehicle_make,
-              form.vehicle_model,
-            ]
+            {[form.vehicle_year, form.vehicle_color, form.vehicle_make, form.vehicle_model]
               .filter(Boolean)
               .join(" · ") || "Not provided"}
           </p>
 
           <p className="text-xs text-muted-foreground">
-            Size:{" "}
-            {VEHICLE_SIZES.find(
-              (v) => v.key === form.vehicle_size,
-            )?.label ?? "Not provided"}
+            Size: {VEHICLE_SIZES.find((v) => v.key === form.vehicle_size)?.label ?? "Not provided"}
           </p>
         </>
       ),
@@ -1692,19 +1481,12 @@ function StepReview({
       content: (
         <p>
           {form.services
-            .map(
-              (k) =>
-                SERVICE_OPTIONS.find((s) => s.key === k)?.label ??
-                serviceLabel(k),
-            )
+            .map((k) => SERVICE_OPTIONS.find((s) => s.key === k)?.label ?? serviceLabel(k))
             .join(", ") || "Not provided"}
 
-          {form.services.includes("other") &&
-            form.other_service && (
-              <span className="block text-xs text-muted-foreground">
-                Other: {form.other_service}
-              </span>
-            )}
+          {form.services.includes("other") && form.other_service && (
+            <span className="block text-xs text-muted-foreground">Other: {form.other_service}</span>
+          )}
         </p>
       ),
     },
@@ -1714,14 +1496,8 @@ function StepReview({
       step: 3,
       content: (
         <p>
-          {form.addons
-            .map(
-              (k) =>
-                ADDON_OPTIONS.find(
-                  (a) => a.key === k,
-                )?.label ?? k,
-            )
-            .join(", ") || "None selected"}
+          {form.addons.map((k) => ADDON_OPTIONS.find((a) => a.key === k)?.label ?? k).join(", ") ||
+            "None selected"}
         </p>
       ),
     },
@@ -1731,14 +1507,10 @@ function StepReview({
       step: 4,
       content: (
         <>
-          <p>
-            {form.conditions.join(", ") || "None reported"}
-          </p>
+          <p>{form.conditions.join(", ") || "None reported"}</p>
 
           {form.condition_notes && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {form.condition_notes}
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{form.condition_notes}</p>
           )}
         </>
       ),
@@ -1785,13 +1557,9 @@ function StepReview({
             className="flex w-full items-start justify-between gap-4 px-4 py-4 text-left transition hover:bg-black/[0.02] sm:px-5"
           >
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-wider text-ink/60">
-                {r.title}
-              </p>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink/60">{r.title}</p>
 
-              <div className="mt-1 text-sm text-ink">
-                {r.content}
-              </div>
+              <div className="mt-1 text-sm text-ink">{r.content}</div>
             </div>
 
             <Edit3 className="h-4 w-4 shrink-0 text-ink/40" />
@@ -1825,17 +1593,11 @@ function StepEstimate({
   const hasCustomService = form.services.includes("other");
   const requiresCustomQuote = hasCustomService || est.requiresCustomQuote;
   const activePromotion =
-    promotion && form.services.includes(promotion.serviceKey)
-      ? promotion
-      : undefined;
-  const selectedCeramicServices = form.services.filter((key) =>
-    key.startsWith("ceramic-"),
-  );
+    promotion && form.services.includes(promotion.serviceKey) ? promotion : undefined;
+  const selectedCeramicServices = form.services.filter((key) => key.startsWith("ceramic-"));
   const selectedCurrentCeramicPackage =
     selectedCeramicServices.length === 1
-      ? CERAMIC_PACKAGE_OPTIONS.find(
-          (option) => option.key === selectedCeramicServices[0],
-        )
+      ? CERAMIC_PACKAGE_OPTIONS.find((option) => option.key === selectedCeramicServices[0])
       : undefined;
   const ceramicStartingPrice =
     selectedCeramicServices.length > 1
@@ -1864,14 +1626,10 @@ function StepEstimate({
         className="rounded-3xl border-2 p-6 text-center"
         style={{
           borderColor: BRAND,
-          background:
-            "linear-gradient(135deg, rgba(0,102,255,0.10), rgba(0,102,255,0.02))",
+          background: "linear-gradient(135deg, rgba(0,102,255,0.10), rgba(0,102,255,0.02))",
         }}
       >
-        <p
-          className="text-xs font-bold uppercase tracking-wider"
-          style={{ color: BRAND_DARK }}
-        >
+        <p className="text-xs font-bold uppercase tracking-wider" style={{ color: BRAND_DARK }}>
           {requiresCustomQuote
             ? "Custom Estimate"
             : est.isRange
@@ -1885,24 +1643,19 @@ function StepEstimate({
               ? "Custom Quote"
               : `Starting at ${formatPrice(ceramicStartingPrice)} CAD`
             : hasCustomService
-            ? "Custom Estimate"
-            : est.isRange
-              ? `${formatPrice(est.low)} – ${formatPrice(est.high)}`
-              : formatPrice(est.low)}
+              ? "Custom Estimate"
+              : est.isRange
+                ? `${formatPrice(est.low)} – ${formatPrice(est.high)}`
+                : formatPrice(est.low)}
         </p>
 
         {!requiresCustomQuote && (
           <div className="mx-auto mt-5 max-w-sm space-y-1 text-left">
             {est.breakdown.map((b) => (
-              <div
-                key={b.label}
-                className="flex items-center justify-between text-xs text-ink/70"
-              >
+              <div key={b.label} className="flex items-center justify-between text-xs text-ink/70">
                 <span>{b.label}</span>
 
-                <span className="font-bold text-ink">
-                  {formatPrice(b.amount)}
-                </span>
+                <span className="font-bold text-ink">{formatPrice(b.amount)}</span>
               </div>
             ))}
           </div>
@@ -1913,8 +1666,8 @@ function StepEstimate({
         {est.requiresCustomQuote
           ? PRICING_CONFIG.notes.ceramic
           : hasCustomService
-          ? "This request requires a custom estimate. Your details and uploaded photos will be reviewed before pricing is confirmed."
-          : "This estimate is based on the information you've provided. Your final quote will be confirmed after reviewing your uploaded vehicle photos and your vehicle's overall condition."}
+            ? "This request requires a custom estimate. Your details and uploaded photos will be reviewed before pricing is confirmed."
+            : "This estimate is based on the information you've provided. Your final quote will be confirmed after reviewing your uploaded vehicle photos and your vehicle's overall condition."}
       </p>
 
       {!est.requiresCustomQuote && (
@@ -1929,18 +1682,12 @@ function StepEstimate({
           "Personally reviewed by Prestige Shine Auto Detailing",
           "Final quote confirmed before any work begins",
         ].map((t) => (
-          <div
-            key={t}
-            className="flex items-center gap-2 text-sm text-ink"
-          >
+          <div key={t} className="flex items-center gap-2 text-sm text-ink">
             <span
               className="grid h-5 w-5 shrink-0 place-items-center rounded-full"
               style={{ backgroundColor: BRAND }}
             >
-              <Check
-                className="h-3 w-3 text-white"
-                strokeWidth={3}
-              />
+              <Check className="h-3 w-3 text-white" strokeWidth={3} />
             </span>
 
             {t}
@@ -1956,8 +1703,7 @@ function StepEstimate({
         </h4>
 
         <p className="mt-2 text-sm text-muted-foreground">
-          Submit your request and everything will be reviewed before
-          confirming your final quote.
+          Submit your request and everything will be reviewed before confirming your final quote.
         </p>
 
         <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
@@ -1974,9 +1720,7 @@ function StepEstimate({
               <Check className="h-4 w-4" />
             )}
 
-            {submitting
-              ? "Submitting…"
-              : "Continue & Request My Estimate"}
+            {submitting ? "Submitting…" : "Continue & Request My Estimate"}
           </button>
 
           <button
@@ -1994,11 +1738,7 @@ function StepEstimate({
   );
 }
 
-function SuccessView({
-  onClose,
-}: {
-  onClose: () => void;
-}) {
+function SuccessView({ onClose, local }: { onClose: () => void; local: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center py-14 text-center">
       <div
@@ -2011,21 +1751,16 @@ function SuccessView({
           className="grid h-16 w-16 place-items-center rounded-full"
           style={{ backgroundColor: BRAND }}
         >
-          <Check
-            className="h-9 w-9 text-white"
-            strokeWidth={3}
-          />
+          <Check className="h-9 w-9 text-white" strokeWidth={3} />
         </div>
       </div>
 
-      <h3 className="mt-6 text-3xl font-extrabold text-ink">
-        Thank you!
-      </h3>
+      <h3 className="mt-6 text-3xl font-extrabold text-ink">Thank you!</h3>
 
       <p className="mt-3 max-w-md text-sm text-muted-foreground">
-        Your assessment has been sent to Kevin at Prestige Shine Auto
-        Detailing. He’ll review your photos and details and get back
-        to you with a personalized estimate.
+        {local
+          ? "Fictional enquiry saved to the local test database. No email was sent and no appointment was reserved."
+          : "Your assessment has been sent to Kevin at Prestige Shine Auto Detailing. He’ll review your photos and details and get back to you with a personalized estimate."}
       </p>
 
       <div className="mt-8 rounded-2xl bg-black/[0.03] px-6 py-4 text-xs text-ink/70">
