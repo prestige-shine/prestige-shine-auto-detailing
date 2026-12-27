@@ -110,10 +110,21 @@ function CustomerForm({
   const m = useMutation({
     mutationFn: (confirmed: boolean) =>
       save({
-        data: { id: customer?.id, display_name: name, contact_type: type, email, phone, notes, confirm_duplicate: confirmed },
+        data: {
+          id: customer?.id,
+          display_name: name,
+          contact_type: type,
+          email,
+          phone,
+          notes,
+          confirm_duplicate: confirmed,
+        },
       }),
     onSuccess: async (r) => {
-      if (!r.saved) { setMatches(r.matches); return; }
+      if (!r.saved) {
+        setMatches(r.matches);
+        return;
+      }
       await qc.invalidateQueries({ queryKey: ["management", userId] });
       saved(r.id);
     },
@@ -128,72 +139,117 @@ function CustomerForm({
     >
       <h3 className={heading}>{customer ? "Edit customer" : "New customer"}</h3>
       <fieldset disabled={m.isPending} className="grid gap-3">
-      <Field label="Customer or company name">
-        <input
-          className={field}
-          required
-          maxLength={200}
-          value={name}
-          onChange={(e) => { setMatches([]); setName(e.target.value); }}
-        />
-      </Field>
-      <Field label="Account type">
-        <select
-          className={field}
-          value={type}
-          onChange={(e) => setType(e.target.value as Customer["contact_type"])}
-        >
-          <option value="individual">Individual</option>
-          <option value="commercial">Commercial / fleet</option>
-        </select>
-      </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Email">
+        <Field label="Customer or company name">
           <input
             className={field}
-            type="email"
-            maxLength={320}
-            value={email}
-            onChange={(e) => { setMatches([]); setEmail(e.target.value); }}
+            required
+            maxLength={200}
+            value={name}
+            onChange={(e) => {
+              setMatches([]);
+              setName(e.target.value);
+            }}
           />
         </Field>
-        <Field label="Phone">
-          <input
+        <Field label="Account type">
+          <select
             className={field}
-            type="tel"
-            maxLength={64}
-            value={phone}
-            onChange={(e) => { setMatches([]); setPhone(e.target.value); }}
+            value={type}
+            onChange={(e) => setType(e.target.value as Customer["contact_type"])}
+          >
+            <option value="individual">Individual</option>
+            <option value="commercial">Commercial / fleet</option>
+          </select>
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Email">
+            <input
+              className={field}
+              type="email"
+              maxLength={320}
+              value={email}
+              onChange={(e) => {
+                setMatches([]);
+                setEmail(e.target.value);
+              }}
+            />
+          </Field>
+          <Field label="Phone">
+            <input
+              className={field}
+              type="tel"
+              maxLength={64}
+              value={phone}
+              onChange={(e) => {
+                setMatches([]);
+                setPhone(e.target.value);
+              }}
+            />
+          </Field>
+        </div>
+        <Field label="Private notes">
+          <textarea
+            className={field}
+            rows={3}
+            maxLength={10000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
           />
         </Field>
-      </div>
-      <Field label="Private notes">
-        <textarea
-          className={field}
-          rows={3}
-          maxLength={10000}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-        />
-      </Field>
       </fieldset>
       <ErrorLine error={m.error} />
       {matches.length > 0 && (
-        <section role="alert" className="grid gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+        <section
+          role="alert"
+          className="grid gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+        >
           <p className="font-bold">Possible duplicate customer</p>
-          <p>Review these existing active records before saving. People can legitimately share a name or contact details.</p>
+          <p>
+            Review these existing active records before saving. People can legitimately share a name
+            or contact details.
+          </p>
           {matches.map((match) => (
-            <div key={match.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white p-2">
+            <div
+              key={match.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white p-2"
+            >
               <div className="min-w-0 break-words">
                 <p className="font-semibold">{match.display_name}</p>
-                <p>{[match.email, match.phone].filter(Boolean).join(" · ") || "No contact details"}</p>
-                <p className="text-xs">Record {match.id.slice(-8)} · {displayShopTime(match.created_at)} · Matches: {[match.name_match && "name", match.email_match && "email", match.phone_match && "phone"].filter(Boolean).join(", ")}</p>
+                <p>
+                  {[match.email, match.phone].filter(Boolean).join(" · ") || "No contact details"}
+                </p>
+                <p className="text-xs">
+                  Record {match.id.slice(-8)} · {displayShopTime(match.created_at)} · Matches:{" "}
+                  {[
+                    match.name_match && "name",
+                    match.email_match && "email",
+                    match.phone_match && "phone",
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
               </div>
-              {!customer && <button type="button" className={secondary} disabled={m.isPending} onClick={() => saved(match.id)}>Use existing</button>}
+              {!customer && (
+                <button
+                  type="button"
+                  className={secondary}
+                  disabled={m.isPending}
+                  onClick={() => saved(match.id)}
+                >
+                  Use existing
+                </button>
+              )}
             </div>
           ))}
           <p className="text-xs">Up to 10 matches shown. No records are merged or removed.</p>
-          <button type="button" disabled={m.isPending} className={secondary} onClick={() => m.mutate(true)}>{customer ? "Save changes anyway" : "Save as separate customer"}</button>
+          <button
+            type="button"
+            disabled={m.isPending}
+            className={secondary}
+            onClick={() => m.mutate(true)}
+          >
+            {customer ? "Save changes anyway" : "Save as separate customer"}
+          </button>
         </section>
       )}
       <FormActions busy={m.isPending} close={close} />
@@ -789,12 +845,20 @@ function Schedule({
 export function ManagementWorkspace({
   userId,
   enquiries,
+  initialCustomer,
+  enquiryAlert,
+  openEnquiries,
 }: {
   userId: string;
   enquiries: Enquiry[];
+  initialCustomer?: string;
+  enquiryAlert?: string;
+  openEnquiries?: () => void;
 }) {
   const list = useServerFn(managementCustomers);
-  const [mode, setMode] = useState<"overview" | "customers" | "calendar" | "billing" | "expenses">("overview");
+  const [mode, setMode] = useState<"overview" | "customers" | "calendar" | "billing" | "expenses">(
+    initialCustomer ? "customers" : "overview",
+  );
   const [billingDocument, setBillingDocument] = useState<string>();
   const [billingCreate, setBillingCreate] = useState<{
     type: DocumentType;
@@ -804,7 +868,7 @@ export function ManagementWorkspace({
   const [billingFromCustomer, setBillingFromCustomer] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState<string | undefined>(initialCustomer);
   const [creating, setCreating] = useState(false);
   const [appointment, setAppointment] = useState<CalendarEntry>();
   const [day, setDay] = useState(shopLocal(new Date()).slice(0, 10));
@@ -855,30 +919,49 @@ export function ManagementWorkspace({
         >
           <FileText size={16} /> Quotes & invoices
         </button>
-        <button className={mode === "expenses" ? primary : secondary} aria-pressed={mode === "expenses"} onClick={() => setMode("expenses")}>
+        <button
+          className={mode === "expenses" ? primary : secondary}
+          aria-pressed={mode === "expenses"}
+          onClick={() => setMode("expenses")}
+        >
           <Wallet size={16} /> Expenses
         </button>
       </div>
       {mode === "overview" ? (
-        <OverviewWorkspace
-          userId={userId}
-          openDocument={(id) => {
-            setBillingDocument(id);
-            setBillingCreate(undefined);
-            setBillingFromCustomer(false);
-            setMode("billing");
-          }}
-          openBilling={() => {
-            setBillingDocument(undefined);
-            setBillingCreate(undefined);
-            setBillingFromCustomer(false);
-            setMode("billing");
-          }}
-          openSchedule={(date) => {
-            setDay(date ?? shopLocal(new Date()).slice(0, 10));
-            setMode("calendar");
-          }}
-        />
+        <>
+          {openEnquiries && (
+            <section className={panel + " flex flex-wrap items-center justify-between gap-3"}>
+              <div>
+                <h2 className="font-bold text-ink">{enquiryAlert}</h2>
+                <p className="text-xs text-muted-foreground">
+                  Review requests before confirming a job.
+                </p>
+              </div>
+              <button className={primary} onClick={openEnquiries}>
+                Review website enquiries
+              </button>
+            </section>
+          )}
+          <OverviewWorkspace
+            userId={userId}
+            openDocument={(id) => {
+              setBillingDocument(id);
+              setBillingCreate(undefined);
+              setBillingFromCustomer(false);
+              setMode("billing");
+            }}
+            openBilling={() => {
+              setBillingDocument(undefined);
+              setBillingCreate(undefined);
+              setBillingFromCustomer(false);
+              setMode("billing");
+            }}
+            openSchedule={(date) => {
+              setDay(date ?? shopLocal(new Date()).slice(0, 10));
+              setMode("calendar");
+            }}
+          />
+        </>
       ) : mode === "billing" ? (
         <BillingWorkspace
           userId={userId}
