@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { AvailabilityWorkspace } from "./AvailabilityWorkspace";
+import { LabourWorkspace } from "./LabourWorkspace";
 import { ExpensesWorkspace } from "./ExpensesWorkspace";
 import { BillingWorkspace } from "./BillingWorkspace";
 import { OverviewWorkspace } from "./OverviewWorkspace";
@@ -887,7 +888,7 @@ export function ManagementWorkspace({
 }) {
   const list = useServerFn(managementCustomers);
   const [mode, setMode] = useState<
-    "overview" | "customers" | "calendar" | "billing" | "expenses" | "availability"
+    "overview" | "customers" | "calendar" | "billing" | "expenses" | "availability" | "labour"
   >(initialCustomer ? "customers" : "overview");
   const [billingDocument, setBillingDocument] = useState<string>();
   const [billingCreate, setBillingCreate] = useState<{
@@ -963,6 +964,9 @@ export function ManagementWorkspace({
         >
           <Wallet size={16} /> Expenses
         </button>
+        <button className={mode === "labour" ? primary : secondary} aria-pressed={mode === "labour"} onClick={() => setMode("labour")}>
+          <Users size={16} /> Staff &amp; labour
+        </button>
       </div>
       {mode === "overview" ? (
         <>
@@ -1019,6 +1023,8 @@ export function ManagementWorkspace({
         <AvailabilityWorkspace userId={userId} />
       ) : mode === "expenses" ? (
         <ExpensesWorkspace userId={userId} />
+      ) : mode === "labour" ? (
+        <LabourWorkspace userId={userId} />
       ) : mode === "calendar" ? (
         <Schedule
           userId={userId}
