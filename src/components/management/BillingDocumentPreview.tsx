@@ -56,7 +56,7 @@ export function BillingDocumentSheet({ doc, paid, balance }: Props) {
         <thead><tr><th scope="col">Service / item</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Amount</th></tr></thead>
         <tbody>{doc.items.map((item, i) => (
           <tr key={i}>
-            <td>{item.description}</td><td>{item.quantity}</td><td>{cad(item.unit_cents)}</td><td>{cad(item.quantity * item.unit_cents)}</td>
+            <td>{item.description}{item.vehicle_label && <div className="ps-doc-line-vehicle">Vehicle: {item.vehicle_label}</div>}</td><td>{item.quantity}</td><td>{cad(item.unit_cents)}</td><td>{cad(item.quantity * item.unit_cents)}</td>
           </tr>
         ))}</tbody>
       </table>

@@ -36,6 +36,9 @@ const approved = new Set([
   "Invalid discount",
   "Document total exceeds limit",
   "Invalid line item",
+  "Invalid line vehicle",
+  "Choose either a document vehicle or line vehicles",
+  "Choose an active vehicle belonging to this customer",
   "Invalid line item quantity or price",
   "Enter between 1 and 50 line items",
   "Confirm tax and issue date first",
@@ -72,6 +75,8 @@ const input = z.object({
         description: z.string().trim().min(1).max(300),
         quantity: z.number().int().min(1).max(1000),
         unit_cents: cents,
+        vehicle_id: id.optional(),
+        vehicle_label: z.string().min(1).max(400).optional(),
       }),
     )
     .min(1)

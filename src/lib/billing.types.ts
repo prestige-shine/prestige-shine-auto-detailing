@@ -6,7 +6,7 @@ export const docStatuses = ["draft", "issued", "accepted", "declined", "void"] a
 export type DocumentStatus = (typeof docStatuses)[number];
 export const paymentMethods = ["cash", "e_transfer", "cheque", "card", "other"] as const;
 export type PaymentMethod = (typeof paymentMethods)[number];
-export type BillingItem = { description: string; quantity: number; unit_cents: number };
+export type BillingItem = { description: string; quantity: number; unit_cents: number; vehicle_id?: string; vehicle_label?: string };
 export type BillingDocument = {
   id: string;
   document_type: DocumentType;
@@ -18,6 +18,7 @@ export type BillingDocument = {
   bill_to_email: string | null;
   bill_to_phone: string | null;
   vehicle_label: string | null;
+  line_vehicle_ids: string[];
   status: DocumentStatus;
   items: BillingItem[];
   discount_cents: number;

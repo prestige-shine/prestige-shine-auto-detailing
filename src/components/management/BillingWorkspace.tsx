@@ -177,7 +177,7 @@ function CustomerPicker({
     </section>
   );
 }
-type EditorItem = { key: number; description: string; quantity: string; price: string };
+type EditorItem = { key: number; description: string; quantity: string; price: string; vehicleId?: string; vehicleSnapshot?: string };
 function DocumentEditor({
   userId,
   customerId,
@@ -210,6 +210,8 @@ function DocumentEditor({
       description: x.description,
       quantity: String(x.quantity),
       price: decimalCents(x.unit_cents),
+      vehicleId: x.vehicle_id,
+      vehicleSnapshot: x.vehicle_label,
     })) ?? [{ key: 0, description: "", quantity: "1", price: "" }],
   );
   const [nextKey, setNextKey] = useState(items.length);
@@ -226,6 +228,7 @@ function DocumentEditor({
       description: i.description.trim(),
       quantity: Number(i.quantity),
       unit_cents: parseCents(i.price),
+      ...(i.vehicleId ? { vehicle_id: i.vehicleId, ...(locked && i.vehicleSnapshot ? { vehicle_label: i.vehicleSnapshot } : {}) } : {}),
     }));
     const disc = parseCents(discount);
     const rate = parseTaxBps(tax);
@@ -283,18 +286,18 @@ function DocumentEditor({
       )}
       {locked ? (
         <p className="rounded-lg bg-slate-50 p-3 text-sm">
-          The accepted quote prices and vehicle are preserved. You can change the due date and
+          The accepted quote prices and vehicle assignments are preserved. You can change the due date and
           terms.
         </p>
       ) : null}
-      <Field label="Vehicle (optional)">
+      <Field label="Document vehicle">
         <select
           className={field}
           value={vehicle}
           onChange={(e) => setVehicle(e.target.value)}
-          disabled={locked || !q.data}
+          disabled={locked || !q.data || items.some((i) => !!i.vehicleId)}
         >
-          <option value="">No vehicle selected</option>
+          <option value="">No single vehicle / multiple vehicles</option>
           {vehicles.map((v) => (
             <option key={v.id} value={v.id}>
               {vehicleLabel(v)}
@@ -305,6 +308,13 @@ function DocumentEditor({
           )}
         </select>
       </Field>
+      {!vehicle && !locked && (
+        <p className="text-xs text-muted-foreground">
+          Assign a customer vehicle to each service line below, or leave a general charge unassigned.
+          Include a stock, PO or unit number in the service description when needed.
+          {items.some((i) => !!i.vehicleId) && " Clear line vehicle assignments before choosing one document vehicle."}
+        </p>
+      )}
       <div className="grid gap-2">
         <div className="flex justify-between items-center">
           <h3 className={title}>Services and products</h3>
@@ -344,6 +354,32 @@ function DocumentEditor({
             key={item.key}
             className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-[minmax(0,2fr)_80px_125px_40px] items-end"
           >
+            {!vehicle && (
+              <div className="sm:col-span-4">
+                <Field label={`Vehicle for line ${i + 1}`}>
+                  {locked ? (
+                    <span className="text-sm font-normal">{item.vehicleSnapshot || "General charge"}</span>
+                  ) : (
+                    <select
+                      className={field}
+                      value={item.vehicleId ?? ""}
+                      onChange={(e) => patch(item.key, { vehicleId: e.target.value || undefined, vehicleSnapshot: undefined })}
+                      disabled={!q.data}
+                    >
+                      <option value="">General charge / no vehicle</option>
+                      {vehicles.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {vehicleLabel(v)}{v.color ? " · " + v.color : ""}
+                        </option>
+                      ))}
+                      {item.vehicleId && !vehicles.some((v) => v.id === item.vehicleId) && (
+                        <option value={item.vehicleId}>{item.vehicleSnapshot ?? "Saved vehicle"} (no longer active)</option>
+                      )}
+                    </select>
+                  )}
+                </Field>
+              </div>
+            )}
             <Field label={`Service / item ${i + 1}`}>
               <input
                 className={field}
@@ -901,7 +937,7 @@ export function BillingWorkspace({
                 </div>
                 <div className="break-words text-sm">
                   {d.bill_to_name}
-                  <p className="text-xs text-muted-foreground">{d.vehicle_label}</p>
+                  <p className="text-xs text-muted-foreground">{d.vehicle_label || (d.line_vehicle_ids?.length ? `${d.line_vehicle_ids.length} vehicle(s)` : "")}</p>
                 </div>
                 <span className="text-sm capitalize">{textStatus(d.listStatus)}</span>
                 <span className="text-sm font-semibold tabular-nums sm:text-right">

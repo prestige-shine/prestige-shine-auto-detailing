@@ -53,7 +53,7 @@ export const customerHistory = createServerFn({ method: "POST" })
     const docs = db
       .from("management_documents")
       .select(
-        "id,document_number,document_type,status,vehicle_label,total_cents,created_at,issued_at,due_date",
+        "id,document_number,document_type,status,vehicle_label,line_vehicle_ids,total_cents,created_at,issued_at,due_date",
         { count: "exact" },
       )
       .eq("customer_id", data.customerId)
@@ -62,7 +62,7 @@ export const customerHistory = createServerFn({ method: "POST" })
       .range(data.documentPage * size, data.documentPage * size + size - 1);
     const [a, d] = await Promise.all([
       data.vehicleId ? appts.eq("vehicle_id", data.vehicleId) : appts,
-      data.vehicleId ? docs.eq("vehicle_id", data.vehicleId) : docs,
+      data.vehicleId ? docs.or(`vehicle_id.eq.${data.vehicleId},line_vehicle_ids.cs.{${data.vehicleId}}`) : docs,
     ]);
     if (a.error || d.error || a.count === null || d.count === null)
       throw new Error("Unable to load customer history. Please retry.");

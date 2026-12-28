@@ -176,7 +176,7 @@ export function CustomerHistory({
                 <div className="min-w-0">
                   <p className="text-sm font-semibold break-words">{doc.document_number}</p>
                   <p className="text-xs text-muted-foreground break-words">
-                    {doc.vehicle_label || "No vehicle specified"} ·{" "}
+                    {doc.vehicle_label || (doc.line_vehicle_ids?.length ? `${doc.line_vehicle_ids.length} vehicle(s) on this document` : "No vehicle specified")} ·{" "}
                     {displayShopTime(doc.created_at)}
                   </p>
                 </div>
