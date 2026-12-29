@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { FinanceWorkspace } from "./FinanceWorkspace";
 import { AvailabilityWorkspace } from "./AvailabilityWorkspace";
 import { LabourWorkspace } from "./LabourWorkspace";
 import { ExpensesWorkspace } from "./ExpensesWorkspace";
@@ -9,6 +10,7 @@ import type { DocumentType } from "@/lib/billing.types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  ChartNoAxesCombined,
   CalendarDays,
   CalendarCheck,
   LayoutDashboard,
@@ -888,7 +890,7 @@ export function ManagementWorkspace({
 }) {
   const list = useServerFn(managementCustomers);
   const [mode, setMode] = useState<
-    "overview" | "customers" | "calendar" | "billing" | "expenses" | "availability" | "labour"
+    "overview" | "customers" | "calendar" | "billing" | "expenses" | "availability" | "labour" | "finance"
   >(initialCustomer ? "customers" : "overview");
   const [billingDocument, setBillingDocument] = useState<string>();
   const [billingCreate, setBillingCreate] = useState<{
@@ -964,6 +966,9 @@ export function ManagementWorkspace({
         >
           <Wallet size={16} /> Expenses
         </button>
+        <button className={mode === "finance" ? primary : secondary} aria-pressed={mode === "finance"} onClick={() => setMode("finance")}>
+          <ChartNoAxesCombined size={16} /> Financial reports
+        </button>
         <button className={mode === "labour" ? primary : secondary} aria-pressed={mode === "labour"} onClick={() => setMode("labour")}>
           <Users size={16} /> Staff &amp; labour
         </button>
@@ -1023,6 +1028,11 @@ export function ManagementWorkspace({
         <AvailabilityWorkspace userId={userId} />
       ) : mode === "expenses" ? (
         <ExpensesWorkspace userId={userId} />
+      ) : mode === "finance" ? (
+        <FinanceWorkspace userId={userId}
+          openDocument={(id) => { setBillingDocument(id); setBillingCreate(undefined); setBillingFromCustomer(false); setMode("billing"); }}
+          openBilling={() => { setBillingDocument(undefined); setBillingCreate(undefined); setBillingFromCustomer(false); setMode("billing"); }}
+        />
       ) : mode === "labour" ? (
         <LabourWorkspace userId={userId} />
       ) : mode === "calendar" ? (
