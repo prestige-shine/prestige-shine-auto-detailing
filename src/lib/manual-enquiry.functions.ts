@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { managementEnabled } from "./management-gate";
+import { requireManagementAccess } from "./management-access";
 import { exactDate } from "./manual-enquiry-data";
 import type { ManagementDatabase } from "./management.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -26,8 +27,7 @@ export const createManualEnquiry = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     if (!managementEnabled(process.env) || new URL(process.env.SUPABASE_URL!).port !== "15421")
       throw new Error("Manual enquiry preview is only enabled for the isolated test database.");
-    const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    if (role.error || role.data !== true) throw new Error("Admin access required.");
+    await requireManagementAccess(context.supabase);
     const db = context.supabase as unknown as SupabaseClient<ManagementDatabase>;
     const r = await db.rpc("management_create_manual_enquiry", { p_id: data.id, p: data.draft });
     if (r.error || !r.data) throw new Error("Enquiry could not be saved. Review the fictional details or check whether it already exists.");

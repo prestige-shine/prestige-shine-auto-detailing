@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
 import type { BillingDatabase } from "./billing.types";
 import { managementEnabled } from "./management-gate";
+import { requireManagementAccess } from "./management-access";
 
 type OverviewDatabase = Omit<BillingDatabase, "public"> & {
   public: Omit<BillingDatabase["public"], "Functions"> & {
@@ -57,11 +58,7 @@ export const managementOverview = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     if (!managementEnabled(process.env))
       throw new Error("Overview is only available in the isolated local preview.");
-    const role = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (role.error || role.data !== true) throw new Error("Admin access required.");
+    await requireManagementAccess(context.supabase);
     const db = context.supabase as unknown as SupabaseClient<OverviewDatabase>;
     const result = await db.rpc("management_overview", {});
     if (result.error)

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { managementEnabled } from "./management-gate";
+import { requireManagementAccess } from "./management-access";
 import {
   monthDates,
   shiftKinds,
@@ -53,8 +54,7 @@ type Context = { supabase: SupabaseClient<Database>; userId: string };
 async function dbFor(context: Context) {
   if (!managementEnabled(process.env))
     throw new Error("Availability is only enabled in the local management preview.");
-  const r = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  if (r.error || r.data !== true) throw new Error("Admin access required.");
+  await requireManagementAccess(context.supabase);
   return context.supabase as unknown as SupabaseClient<AvailabilityDB>;
 }
 const month = z.string().refine((v) => {

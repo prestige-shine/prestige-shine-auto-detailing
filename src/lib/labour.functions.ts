@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { managementEnabled } from "./management-gate";
+import { requireManagementAccess } from "./management-access";
 import { paymentMethods } from "./billing.types";
 
 type StaffArgs={p_id:string;p_name:string;p_active:boolean;p_expected:string|null};
@@ -19,8 +20,7 @@ type LabourDB=Omit<Database,"public">&{public:Omit<Database["public"],"Functions
 }}};
 async function dbFor(context:{supabase:SupabaseClient<Database>;userId:string}){
   if(!managementEnabled(process.env)) throw new Error("Staff is available only in the isolated local preview.");
-  const role=await context.supabase.rpc("has_role",{_user_id:context.userId,_role:"admin"});
-  if(role.error||role.data!==true) throw new Error("Admin access required.");
+  await requireManagementAccess(context.supabase);
   return context.supabase as unknown as SupabaseClient<LabourDB>;
 }
 const id=z.string().uuid();

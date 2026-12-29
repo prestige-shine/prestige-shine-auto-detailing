@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { managementEnabled } from "./management-gate";
+import { requireManagementAccess } from "./management-access";
 import { type BillingDatabase, docStatuses, paymentMethods } from "./billing.types";
 import { withBillingListStatus } from "./billing-list-status";
 import { billingTotals } from "./billing-money";
@@ -12,11 +13,7 @@ type Context = { supabase: SupabaseClient<Database>; userId: string };
 async function dbFor(context: Context) {
   if (!managementEnabled(process.env))
     throw new Error("Billing is only enabled in the isolated local preview.");
-  const { data, error } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (error || data !== true) throw new Error("Admin access required.");
+  await requireManagementAccess(context.supabase);
   return context.supabase as unknown as SupabaseClient<BillingDatabase>;
 }
 type DbError = { code?: string; message?: string } | null;

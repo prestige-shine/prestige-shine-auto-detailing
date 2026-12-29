@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { managementEnabled } from "./management-gate";
+import { requireManagementAccess, hasManagementAccess } from "./management-access";
 import {
   appointmentStatuses,
   vehicleLabel,
@@ -14,11 +15,7 @@ import { shiftShopDate, shopTimeToUtc } from "./shop-time";
 
 type Context = { supabase: SupabaseClient<Database>; userId: string };
 async function admin(context: Context) {
-  const { data, error } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (error || data !== true) throw new Error("Admin access required.");
+  await requireManagementAccess(context.supabase);
 }
 async function dbFor(context: Context) {
   if (!managementEnabled(process.env)) throw new Error("Management testing is not enabled here.");
@@ -93,8 +90,8 @@ const appointmentSchema = z.object({
 export const managementAvailability = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await admin(context);
-    return { enabled: managementEnabled(process.env) };
+    if (!managementEnabled(process.env)) return { enabled: false };
+    return { enabled: await hasManagementAccess(context.supabase) };
   });
 
 export const managementCustomers = createServerFn({ method: "POST" })
