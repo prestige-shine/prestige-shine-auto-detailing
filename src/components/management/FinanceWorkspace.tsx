@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, RefreshCw } from "lucide-react";
+import { ArrowRight, Download, RefreshCw } from "lucide-react";
 import { cad } from "@/lib/billing-money";
 import { expenseCategoryNames } from "@/lib/expense-data";
 import { summarizeFinance } from "@/lib/finance-data";
+import { financeSummaryCsv, receivablesCsv } from "@/lib/finance-export";
 import { managementFinanceReport } from "@/lib/finance.functions";
 import { shopLocal } from "@/lib/shop-time";
 
@@ -13,6 +14,18 @@ const button = "inline-flex items-center justify-center gap-2 rounded-lg border 
 const field = "rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-sky-500";
 const monthName = (day: string, short = false) => new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", month: short ? "short" : "long" }).format(new Date(day + "T00:00:00Z"));
 const tone = (v: number) => v < 0 ? "text-red-700" : "text-emerald-800";
+
+function downloadCsv(content: string, filename: string) {
+  const blob = new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function Metric({ label, value, detail, color = "text-ink" }: { label: string; value: number; detail: string; color?: string }) {
   return <div className={panel}>
@@ -35,6 +48,22 @@ export function FinanceWorkspace({ userId, openDocument, openBilling }: {
     queryFn: () => load({ data: { year } }), retry: false, refetchOnMount: "always", refetchOnWindowFocus: true,
   });
   const d = q.data;
+  const [exportError, setExportError] = useState("");
+  const canExport = !!d && !q.isError && !q.isFetching && d.year === year;
+  function exportSelected(which: "summary" | "receivables") {
+    if (!d || !canExport) return;
+    setExportError("");
+    try {
+      if (which === "summary") {
+        downloadCsv(financeSummaryCsv(d, period),
+          `Prestige-Shine-LOCAL-TEST-Financial-${period === "all" ? year : period.slice(0, 7)}.csv`);
+      } else {
+        downloadCsv(receivablesCsv(d), `Prestige-Shine-LOCAL-TEST-Receivables-${d.today}.csv`);
+      }
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : "Unable to export the report.");
+    }
+  }
   const selected = d?.months.filter(m => period === "all" || m.month === period) ?? [];
   const totals = summarizeFinance(selected);
   const title = period === "all" ? `${year}${year === currentYear ? " year to date" : ""}` : `${monthName(period)} ${year}`;
@@ -51,17 +80,21 @@ export function FinanceWorkspace({ userId, openDocument, openBilling }: {
     </div>
     <div className="flex flex-wrap items-end gap-3">
       <label className="grid gap-1 text-xs font-semibold">Reporting year
-        <select className={field} value={year} onChange={e => { setYear(Number(e.target.value)); setPeriod("all"); }}>
+        <select className={field} value={year} onChange={e => { setYear(Number(e.target.value)); setPeriod("all"); setExportError(""); }}>
           {Array.from({ length: currentYear - 2000 + 1 }, (_, i) => currentYear - i).map(y => <option key={y} value={y}>{y}</option>)}
         </select>
       </label>
       <label className="grid gap-1 text-xs font-semibold">Period
-        <select className={field} value={period} onChange={e => setPeriod(e.target.value)} disabled={!d}>
+        <select className={field} value={period} onChange={e => { setPeriod(e.target.value); setExportError(""); }} disabled={!d}>
           <option value="all">{year === currentYear ? "Year to date" : "Full year"}</option>
           {(d?.months ?? []).map(m => <option key={m.month} value={m.month}>{monthName(m.month)}</option>)}
         </select>
       </label>
+      <button className={button} disabled={!canExport || selected.length === 0} onClick={() => exportSelected("summary")}>
+        <Download size={15} /> Export financial CSV
+      </button>
     </div>
+    {exportError && <p role="alert" className="text-sm text-red-700">{exportError}</p>}
     {q.isError ? <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-800">{q.error instanceof Error ? q.error.message : "Unable to load report."}</p> :
       q.isPending || !d ? <p className={panel}>Loading financial report…</p> : <>
       <h3 className="text-lg font-bold text-ink">{title}</h3>
@@ -71,7 +104,7 @@ export function FinanceWorkspace({ userId, openDocument, openBilling }: {
         <Metric label="Recorded cash surplus" value={totals.cash_surplus_cents} color={tone(totals.cash_surplus_cents)} detail="Receipts less recorded expenses; not taxable profit" />
         <Metric label="Invoices issued" value={totals.billed_cents} detail={`${totals.invoice_count} issued invoices · including invoiced tax`} />
       </div>
-      <p className="text-xs text-muted-foreground">Includes recorded payments and non-void expenses only. Reversals and voids correct the original periods. No bank reconciliation, unrecorded costs, tax remittances or depreciation are included.</p>
+      <p className="text-xs text-muted-foreground">Includes recorded payments and non-void expenses only. Reversals and voids correct the original periods. No bank reconciliation, unrecorded costs, tax remittances or depreciation are included. Financial CSV contains one row per selected month with category and recorded-tax breakdowns; detailed expenses are exported separately from Expenses.</p>
       <div className="grid gap-4 lg:grid-cols-2 items-start">
         <section className={panel + " grid gap-3"}>
           <h3 className="font-bold text-ink">Monthly cash movement · {year}</h3>
@@ -123,7 +156,10 @@ export function FinanceWorkspace({ userId, openDocument, openBilling }: {
         </div>
       </section>
       <section className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-lg font-bold">Accounts receivable</h3><p className="text-xs text-muted-foreground">Current open balances across all years · as of {d.today}</p></div><button className={button} onClick={openBilling}>All documents <ArrowRight size={14} /></button></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-lg font-bold">Accounts receivable</h3><p className="text-xs text-muted-foreground">Current open balances across all years · as of {d.today}</p></div><div className="flex flex-wrap gap-2">
+          <button className={button} disabled={!canExport || d.receivables.count !== d.receivables.rows.length} onClick={() => exportSelected("receivables")}><Download size={15} /> Export open invoices CSV</button>
+          <button className={button} onClick={openBilling}>All documents <ArrowRight size={14} /></button>
+        </div></div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Outstanding" value={d.receivables.outstanding_cents} detail={`${d.receivables.count} issued invoices with balances`} />
           <Metric label="Overdue" value={d.receivables.overdue_cents} color={d.receivables.overdue_cents ? "text-red-700" : "text-ink"} detail={`${d.receivables.overdue_count} past due`} />
@@ -136,7 +172,7 @@ export function FinanceWorkspace({ userId, openDocument, openBilling }: {
             <div><p className="font-semibold text-sm break-words">{x.bill_to_name} · {x.contact_type === "commercial" ? "Commercial" : "Individual"}</p><p className="text-xs text-muted-foreground">{x.document_number} · {x.due_date ? "Due " + x.due_date : "No due date"}</p></div>
             <div className="text-right"><p className={"font-semibold tabular-nums " + (x.due_date !== null && x.due_date < d.today ? "text-red-700" : "text-ink")}>{cad(x.balance_cents)}{x.due_date !== null && x.due_date < d.today ? " · Overdue" : ""}</p><p className="text-xs text-muted-foreground">{cad(x.paid_cents)} received</p></div>
           </button>)}
-          {d.receivables.count > d.receivables.rows.length && <p className="text-xs text-muted-foreground">Showing first {d.receivables.rows.length} of {d.receivables.count} invoices. Totals include all open balances; see All documents for the rest.</p>}
+          {d.receivables.count > d.receivables.rows.length && <p className="text-xs text-muted-foreground">Showing first {d.receivables.rows.length} of {d.receivables.count} invoices. Totals include all open balances. Export is disabled to prevent an incomplete file; see All documents for the rest.</p>}
         </div>
       </section>
     </>}
