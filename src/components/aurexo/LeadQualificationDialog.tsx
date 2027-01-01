@@ -10,7 +10,6 @@ import {
   Car,
   Palette,
   Calendar as CalendarIcon,
-  Clock,
   Upload,
   Trash2,
   ClipboardCheck,
@@ -31,7 +30,6 @@ import {
   SERVICE_OPTIONS,
   CONDITION_OPTIONS,
   TIMELINE_OPTIONS,
-  TIME_SLOTS,
   type LeadSubmission,
 } from "@/lib/leads";
 import {
@@ -56,6 +54,9 @@ import {
   type VehicleSizeKey,
 } from "@/lib/pricing";
 import { CERAMIC_PACKAGE_OPTIONS } from "@/lib/quote-presets";
+import { WebsiteAvailabilityCalendar } from "@/components/aurexo/WebsiteAvailabilityCalendar";
+import { websiteCalendar } from "@/lib/website-calendar.functions";
+import { isAvailable } from "@/lib/website-calendar";
 
 type Props = {
   open: boolean;
@@ -82,6 +83,7 @@ type FormState = {
   photos: { path: string; previewUrl: string; name: string }[];
   preferred_date: string;
   preferred_time: string;
+  schedule_contact_only: boolean;
   timeline: string;
   schedule_flexible: "yes" | "no" | "";
 };
@@ -103,6 +105,7 @@ const EMPTY: FormState = {
   photos: [],
   preferred_date: "",
   preferred_time: "",
+  schedule_contact_only: false,
   timeline: "",
   schedule_flexible: "",
 };
@@ -255,8 +258,7 @@ export function LeadQualificationDialog({
 
       case 6:
         return (
-          form.preferred_date &&
-          form.preferred_time &&
+          (form.schedule_contact_only || (form.preferred_date && form.preferred_time)) &&
           form.timeline &&
           form.schedule_flexible
         );
@@ -397,6 +399,16 @@ export function LeadQualificationDialog({
     setError(null);
 
     try {
+      // A preferred date is provisional; recheck immediately before saving the enquiry.
+      if (!form.schedule_contact_only) {
+        const fresh = await websiteCalendar({data:{from:form.preferred_date,days:1}}).catch(()=>({state:"unavailable" as const,windows:[]}));
+        if (!isAvailable(fresh,form.preferred_date,form.preferred_time)) {
+          setForm(f=>({...f,preferred_date:"",preferred_time:"",schedule_contact_only:false}));
+          setStep(6);
+          setError("That date or time is no longer verified. Choose another available time, or select Contact me to arrange a date.");
+          return;
+        }
+      }
       const services = [
         ...form.services.map((key) => {
           const label =
@@ -1447,8 +1459,6 @@ function StepScheduling({
   form: FormState;
   setForm: (f: FormState) => void;
 }) {
-  const today = new Date().toISOString().split("T")[0];
-
   return (
     <div
       style={{
@@ -1461,49 +1471,12 @@ function StepScheduling({
         title="When would you like it done?"
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          icon={<CalendarIcon className="h-3.5 w-3.5" />}
-          label="Preferred Date"
-        >
-          <input
-            type="date"
-            min={today}
-            className={inputClass}
-            value={form.preferred_date}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                preferred_date: e.target.value,
-              })
-            }
-          />
-        </Field>
-
-        <Field
-          icon={<Clock className="h-3.5 w-3.5" />}
-          label="Preferred Time"
-        >
-          <select
-            className={inputClass}
-            value={form.preferred_time}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                preferred_time: e.target.value,
-              })
-            }
-          >
-            <option value="">Select a time…</option>
-
-            {TIME_SLOTS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
+      <WebsiteAvailabilityCalendar
+        date={form.preferred_date}
+        time={form.preferred_time}
+        contactOnly={form.schedule_contact_only}
+        onChange={(preferred_date,preferred_time,schedule_contact_only)=>setForm({...form,preferred_date,preferred_time,schedule_contact_only})}
+      />
 
       <div className="mt-6">
         <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink/70">
@@ -1756,7 +1729,7 @@ function StepReview({
       content: (
         <>
           <p>
-            {form.preferred_date} · {form.preferred_time}
+            {form.schedule_contact_only ? "Contact me to arrange a date" : form.preferred_date + " · " + form.preferred_time}
           </p>
 
           <p className="text-xs text-muted-foreground">
